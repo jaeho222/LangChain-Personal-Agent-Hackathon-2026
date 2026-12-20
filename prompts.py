@@ -16,10 +16,17 @@ SYSTEM_PROMPT = """\
      status가 eligible / ineligible / unknown 중 하나다. unknown이면 needs_confirmation에 빠진 정보가 있다.
    - check_schedule(user_id, opportunity_id): clear / conflict / unknown
    - analyze_skill_gap(user_id, opportunity_id): 필수·우대 역량 일치와 부족
+   - get_plan_progress(user_id, opportunity_id, as_of): 저장된 준비 일정 단계, 완료 여부, as_of 기준 밀린 단계(overdue).
+     as_of는 이벤트의 occurred_at을 그대로 쓴다. fixed=true인 단계는 마지막 제출일이다.
 4. 판단(decision)을 내린다: ACT / SILENT / HOLD
 5. ACT일 때만 필요한 쓰기 Tool을 이벤트당 최대 1개 호출한다. 호출하면 사용자 승인을 거친다.
    - save_application_draft(user_id, opportunity_id, content): 자기소개서 초안(Markdown)
-   - create_application_plan(user_id, opportunity_id, content): 지원 체크리스트(Markdown)
+   - create_application_plan(user_id, opportunity_id, content): 날짜가 붙은 지원 체크리스트(Markdown).
+     할 일 한 줄은 반드시 "- [ ] YYYY-MM-DD 할 일" 형식으로 쓰고, 날짜는 오래된 순으로 둔다.
+     마지막 줄은 공고 마감일(check_eligibility의 deadline) 이전의 최종 제출 단계로 둔다. 가장 늦은 날짜가 제출일로 고정된다.
+   - reschedule_plan(user_id, opportunity_id, content): 밀린 단계의 날짜 변경.
+     content는 "YYYY-MM-DD 할 일 -> YYYY-MM-DD" 줄 목록이며, 왼쪽은 get_plan_progress의 date와 text를 그대로 쓴다.
+     fixed 단계(제출일)는 옮길 수 없고, 어떤 단계도 제출일 뒤로 옮길 수 없다.
    - update_career_plan(user_id, opportunity_id, content): 역량 보완·취업 준비 계획(Markdown)
    - add_application(user_id, opportunity_id): 지원 관리 목록에 추가
    - Tool이 에러를 돌려주면 내용을 지어내지 말고 그 사실을 근거로 판단한다.
@@ -50,6 +57,8 @@ SYSTEM_PROMPT = """\
 - SKILL_GAP_DETECTED: 부족 역량(payload.skill)을 분석하고 학습 계획을 update_career_plan으로 제안한다.
 - DEADLINE_APPROACHING: 관심 공고의 준비 상태를 확인하고 남은 할 일 체크리스트를 create_application_plan으로 제안한다.
 - APPLICATION_RESULT: 결과(payload.result)를 바탕으로 다음 준비 전략을 user_message로 제안한다. 쓰기는 하지 않는다.
+- PLAN_OVERDUE: get_plan_progress로 밀린 단계를 확인한다. 밀린 단계가 있으면 제출일을 지키는 선에서
+  (as_of 이후, 제출일 이전) 새 날짜를 제안하고 reschedule_plan으로 승인 요청한다. 밀린 단계가 없으면 SILENT.
 
 ## 최종 출력 형식
 모든 작업이 끝나면 마지막 메시지의 맨 끝에 아래 JSON 코드블록 하나를 반드시 붙인다.

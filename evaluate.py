@@ -6,7 +6,8 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-WRITES = {"add_application", "create_application_plan", "save_application_draft", "update_career_plan"}
+WRITES = {"add_application", "create_application_plan", "save_application_draft", "update_career_plan",
+          "reschedule_plan"}
 
 
 def ratio(n, d):

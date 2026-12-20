@@ -1,5 +1,5 @@
 # 담당 A · AI Agent — Human-in-the-loop (승인 처리)
-# 쓰기 Tool 4개는 실행 전에 멈추고, 사용자가 승인한 호출만 B의 tools.py로 실행된다.
+# 쓰기 Tool(WRITE_TOOLS)은 실행 전에 멈추고, 사용자가 승인한 호출만 B의 tools.py로 실행된다.
 #
 # 흐름 (B-연동가이드.md "승인 연결 예시" 기준)
 #   1) 에이전트가 쓰기 Tool을 부르면 interrupt_on 때문에 멈춘다.  -> pending_approvals()
@@ -21,6 +21,7 @@ WRITE_TOOLS = [
     "save_application_draft",
     "add_application",
     "update_career_plan",
+    "reschedule_plan",
 ]
 
 # (tool, user_id, opportunity_id, encoded content) -> 승인된 request_id
@@ -95,9 +96,16 @@ def decide(event_id: str, pending: list[dict], choices: list[dict]) -> dict:
         if kind == "edit":
             args = {**args, **choice["args"]}
         content = None if name == "add_application" else args.get("content")
-        rid = database.propose(event_id, args["user_id"], args["opportunity_id"], name, content)
         ok = kind in ("approve", "edit")
-        database.review(rid, args["user_id"], approved=ok)
+        try:
+            rid = database.propose(event_id, args["user_id"], args["opportunity_id"], name, content)
+        except ValueError:
+            # 실행할 수 없는 일정 변경은 승인할 수 없다. 그 거절만은 기록 없이 그대로 전달한다.
+            if ok or name != "reschedule_plan":
+                raise
+            rid = None
+        if rid is not None:
+            database.review(rid, args["user_id"], approved=ok)
         if ok:
             any_ok = True
             approved[_key(name, args)] = rid

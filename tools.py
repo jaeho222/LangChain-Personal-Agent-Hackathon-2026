@@ -1,4 +1,4 @@
-"""Six reads and four write tools. Set CAREER_DB / CAREER_OUTPUT_DIR to isolate runs."""
+"""Seven reads and five write tools. Set CAREER_DB / CAREER_OUTPUT_DIR to isolate runs."""
 from __future__ import annotations
 
 import json
@@ -177,6 +177,10 @@ def _save(tool, user_id, opportunity_id, content=None):
                 user = store.fetch(db, "users", user_id)
                 user["career_plan"] = content
                 db.execute("UPDATE users SET body=? WHERE id=?", (store.encode(user), user_id))
+            elif tool == "create_application_plan":
+                store.replace_plan_steps(db, user_id, opportunity_id, content)
+            elif tool == "reschedule_plan":
+                store.apply_moves(db, user_id, opportunity_id, content)
             db.execute("UPDATE requests SET state='done' WHERE id=?", (row["id"],))
     # DB is canonical. A retry recreates a failed/missing export from the immutable payload.
     result = {"status": "saved", "request_id": row["id"], "tool": tool}
@@ -205,6 +209,29 @@ def update_career_plan(user_id: str, opportunity_id: str, content: str) -> dict:
     return _save("update_career_plan", user_id, opportunity_id, content)
 
 
+def get_plan_progress(user_id: str, opportunity_id: str, as_of: str) -> dict:
+    """Return dated preparation steps, which are done, and which are overdue at the offset-aware as_of.
+    The step marked fixed is the final submission date and cannot be rescheduled."""
+    today = _reference(as_of).date().isoformat()
+    with store.connection() as db:
+        store.fetch(db, "users", user_id)
+        store.fetch(db, "opportunities", opportunity_id)
+        steps = store.plan_steps(db, user_id, opportunity_id)
+    for step in steps:
+        step["overdue"] = not step["done"] and step["date"] < today
+    submit = max((s["date"] for s in steps if s["fixed"]), default=None)
+    return {"steps": steps, "overdue": [s for s in steps if s["overdue"]],
+            "completed": sum(s["done"] for s in steps), "total": len(steps),
+            "submission_date": submit, "as_of": as_of}
+
+
+def reschedule_plan(user_id: str, opportunity_id: str, content: str) -> dict:
+    """Move reviewed steps. content lines: 'YYYY-MM-DD 할 일 -> YYYY-MM-DD'.
+    The fixed submission step cannot move and no step may move past it."""
+    return _save("reschedule_plan", user_id, opportunity_id, content)
+
+
 TOOLS = [get_user_profile, get_opportunity, check_eligibility, check_schedule,
          analyze_skill_gap, get_application_history, create_application_plan,
-         save_application_draft, add_application, update_career_plan]
+         save_application_draft, add_application, update_career_plan,
+         get_plan_progress, reschedule_plan]

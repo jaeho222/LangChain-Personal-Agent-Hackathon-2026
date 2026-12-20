@@ -28,7 +28,7 @@ OUTPUT_KINDS = {"draft", "clarification", "skill_advice", "learning_plan", "chec
 
 
 def load_tools() -> list:
-    """읽기 Tool 6개는 B 함수 그대로, 쓰기 Tool 4개는 승인 확인 래퍼로 감싼다."""
+    """읽기 Tool은 B 함수 그대로, 쓰기 Tool(WRITE_TOOLS)은 승인 확인 래퍼로 감싼다."""
     reads = [fn for fn in tools.TOOLS if fn.__name__ not in WRITE_TOOLS]
     return reads + guarded_write_tools()
 
@@ -52,7 +52,7 @@ def event_to_message(event: dict) -> HumanMessage:
          "occurred_at": "2026-11-19T10:00:00+09:00", "payload": {}}"""
     return HumanMessage(content=(
         "다음 이벤트가 발생했습니다. 처리하세요.\n"
-        f"check_eligibility의 as_of에는 이벤트 시각 {event.get('occurred_at')}을 그대로 넣으세요.\n"
+        f"check_eligibility와 get_plan_progress의 as_of에는 이벤트 시각 {event.get('occurred_at')}을 그대로 넣으세요.\n"
         + json.dumps(event, ensure_ascii=False)))
 
 
@@ -115,13 +115,15 @@ def successful_tool_calls(result: dict) -> list[str]:
 
 
 def business_snapshot() -> dict:
-    """승인 전후 비교용: 지원 목록, 저장된 취업 계획, 출력 파일 목록."""
+    """승인 전후 비교용: 지원 목록, 저장된 취업 계획, 준비 일정 단계, 출력 파일 목록.
+    단계의 완료 체크(done)는 사용자가 직접 하는 것이라 비교에서 뺀다."""
     with database.connection() as db:
         apps = sorted(tuple(r) for r in db.execute("SELECT user, opp FROM applications"))
         plans = {r["id"]: json.loads(r["body"]).get("career_plan") for r in db.execute("SELECT id, body FROM users")}
+        steps = sorted(tuple(r) for r in db.execute("SELECT user, opp, step_date, text, fixed FROM plan_steps"))
     out_dir = Path(os.getenv("CAREER_OUTPUT_DIR", database.ROOT / "outputs"))
     files = sorted(str(p.relative_to(out_dir)) for p in out_dir.rglob("*.md")) if out_dir.exists() else []
-    return {"applications": apps, "career_plans": plans, "files": files}
+    return {"applications": apps, "career_plans": plans, "plan_steps": steps, "files": files}
 
 
 def to_log_row(event: dict, result: dict, approval: str, before: dict, after: dict) -> dict:
