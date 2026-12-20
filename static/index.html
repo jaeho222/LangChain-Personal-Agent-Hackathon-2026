@@ -21,6 +21,7 @@
   --amber:#9A6412;
   --amber-soft:#FBF1DE;
   --danger:#D64545;
+  --exam:#2F5CA8;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
@@ -37,7 +38,6 @@ img{display:block}
 .screen{display:none}
 .screen.on{display:block}
 
-/* top bar */
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;
   height:56px;padding:0 20px;background:var(--bg)}
 .top h1{font-size:20px;font-weight:700;letter-spacing:-0.02em}
@@ -53,12 +53,21 @@ img{display:block}
 .scan{padding:14px 20px 0;font-size:13px;color:var(--sub)}
 .scan b{color:var(--ink);font-weight:600}
 
+/* nudge: 토뽀가 먼저 꺼내는 말 */
+.nudge{margin:12px 16px 0;background:var(--amber-soft);border-radius:16px;padding:14px 14px 14px 10px;display:flex;gap:10px}
+.nudge img{width:56px;flex:none;align-self:flex-start}
+.nudge b{display:block;font-size:15px;font-weight:700;line-height:1.4}
+.nudge p{font-size:14px;color:#5E4A2A;margin-top:4px}
+.nudge .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.nudge .btn.small{background:#fff;color:var(--ink)}
+.nudge .btn.small.yes{background:var(--ink);color:#fff}
+.nudge.calm{background:var(--clover-soft)}
+.nudge.calm p{color:#2E5A40}
+
 /* featured */
 .pick{margin:12px 16px 0;background:var(--surface);border-radius:20px;overflow:hidden}
 .pick-head{padding:20px 20px 16px}
 .kind{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;background:var(--clover-soft);color:var(--clover)}
-.kind.intern{background:#E8EEF8;color:#2F5CA8}
-.kind.act{background:#F7E9EE;color:var(--petal-ink)}
 .pick-head h3{font-size:18px;font-weight:700;margin-top:10px;line-height:1.4}
 .org{font-size:13px;color:var(--sub);margin-top:2px}
 .dline{display:flex;gap:12px;margin-top:12px;font-size:13px;color:var(--sub)}
@@ -73,25 +82,15 @@ img{display:block}
 .btn{height:50px;border-radius:12px;font-size:16px;font-weight:600;padding:0 18px}
 .btn.primary{flex:1;background:var(--clover);color:#fff}
 .btn.primary:active{background:var(--clover-press)}
+.btn.primary:disabled{opacity:.4;cursor:default}
 .btn.ghost{background:#EEF1EF;color:var(--sub)}
 .btn.small{height:40px;font-size:14px;border-radius:10px;padding:0 14px}
 
-/* sections */
 .sec{margin-top:28px}
 .sec-t{display:flex;align-items:baseline;justify-content:space-between;padding:0 20px 10px}
 .sec-t h3{font-size:17px;font-weight:700}
-.sec-t span{font-size:13px;color:var(--sub)}
+.sec-t span,.sec-t button.link{font-size:13px;color:var(--sub)}
 
-/* hold card */
-.hold{margin:0 16px;background:var(--amber-soft);border-radius:16px;padding:16px 16px 16px 12px;display:flex;gap:10px}
-.hold img{width:64px;height:auto;flex:none;align-self:flex-start}
-.hold h4{font-size:15px;font-weight:700;line-height:1.4}
-.hold p{font-size:14px;color:#5E4A2A;margin-top:4px}
-.hold .row{display:flex;gap:6px;margin-top:12px}
-.hold .btn.small{background:#fff;color:var(--ink)}
-.hold .btn.small.yes{background:var(--ink);color:#fff}
-
-/* list group */
 .group{margin:0 16px;background:var(--surface);border-radius:16px}
 .item{display:flex;align-items:center;gap:12px;padding:14px 16px;width:100%;text-align:left}
 .item+.item{border-top:1px solid var(--line)}
@@ -102,10 +101,12 @@ img{display:block}
 .item .dd.soon{color:var(--danger)}
 .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;font-size:13px;font-weight:700}
 .ic.c{background:var(--clover-soft);color:var(--clover)}
-.ic.i{background:#E8EEF8;color:#2F5CA8}
+.ic.i{background:#E8EEF8;color:var(--exam)}
 .ic.a{background:#F7E9EE;color:var(--petal-ink)}
+.bm{width:36px;height:36px;margin-right:-8px;display:grid;place-items:center;border-radius:10px;color:#B7BEBA;flex:none}
+.bm[aria-pressed="true"]{color:var(--petal-ink)}
+.bm[aria-pressed="true"] path{fill:currentColor}
 
-/* skipped */
 .skip-toggle{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 32px);margin:0 16px;padding:14px 16px;
   background:transparent;border:1px dashed #C9D0CC;border-radius:14px;font-size:14px;color:var(--sub);text-align:left}
 .skip-toggle b{color:var(--ink);font-weight:600}
@@ -118,19 +119,102 @@ img{display:block}
 .skip b{font-size:14px;font-weight:500;color:var(--sub);text-decoration:line-through;text-decoration-color:#C3C9C6}
 .skip p{font-size:13px;color:var(--ink);margin-top:3px;display:flex;gap:6px}
 .skip p::before{content:"";width:3px;border-radius:2px;background:var(--faint);flex:none}
-
 .foot-note{padding:22px 24px 8px;font-size:12px;color:var(--faint)}
 
-/* bottom nav */
+.hold{margin:0 16px;background:var(--amber-soft);border-radius:16px;padding:16px 16px 16px 12px;display:flex;gap:10px}
+.hold img{width:64px;flex:none;align-self:flex-start}
+.hold h4{font-size:15px;font-weight:700;line-height:1.4}
+.hold p{font-size:14px;color:#5E4A2A;margin-top:4px}
+.hold .row{display:flex;gap:6px;margin-top:12px}
+.hold .btn.small{background:#fff;color:var(--ink)}
+.hold .btn.small.yes{background:var(--ink);color:#fff}
+
+.incoming{display:none;margin:12px 16px 0;background:var(--ink);color:#fff;border-radius:16px;padding:14px 16px;gap:12px;align-items:center}
+.incoming.on{display:flex}
+.incoming img{width:44px}
+.incoming b{font-size:14px;display:block}
+.incoming small{font-size:13px;color:#C8D0CC}
+
+/* nav */
 .nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:420px;z-index:10;
-  display:flex;background:var(--surface);border-top:1px solid var(--line);padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
-.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:12px;color:var(--faint);font-weight:500}
+  display:flex;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(8px + env(safe-area-inset-bottom))}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:12px;color:var(--faint);font-weight:500;white-space:nowrap}
 .nav button.on{color:var(--ink);font-weight:600}
 .nav button.on svg{color:var(--clover)}
 
-/* spec screen */
-.page-h{padding:4px 20px 0}
-.page-h h2{font-size:22px;font-weight:700;letter-spacing:-0.025em}
+/* diary */
+.seg{display:flex;background:#E6EAE8;border-radius:10px;padding:3px}
+.seg button{flex:1;height:36px;border-radius:8px;font-size:14px;color:var(--sub);font-weight:500}
+.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(32,35,34,.08)}
+.diary-seg{margin:4px 16px 0}
+.cal{margin:12px 16px 0;background:var(--surface);border-radius:20px;padding:14px 10px 12px}
+.cal-h{display:flex;align-items:center;justify-content:space-between;padding:0 6px 12px}
+.cal-h b{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.cal-h .mv{display:flex;gap:2px}
+.cal-h .mv button{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--sub)}
+.wk,.grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.wk span{font-size:12px;color:var(--faint);text-align:center;padding-bottom:6px}
+.wk span:first-child{color:#C86666}
+.wk span:last-child{color:#5B7FC0}
+.d{height:52px;display:flex;flex-direction:column;align-items:center;padding-top:4px;border-radius:12px;font-size:15px;font-variant-numeric:tabular-nums}
+.d .n{width:32px;height:32px;border-radius:50%;display:grid;place-items:center}
+.d.sun .n{color:#C86666}
+.d.sat .n{color:#5B7FC0}
+.d.out{visibility:hidden}
+.d.today .n{box-shadow:inset 0 0 0 1.5px var(--clover);font-weight:700}
+.d.sel .n{background:var(--ink);color:#fff;font-weight:700}
+.dots{display:flex;gap:3px;height:5px;margin-top:3px}
+.dots i{width:5px;height:5px;border-radius:50%}
+.t-dl{background:var(--danger)}
+.t-int{background:#E39AAB}
+.t-step{background:var(--clover)}
+.t-exam{background:var(--exam)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;padding:10px 8px 0;border-top:1px solid var(--line);margin-top:6px;font-size:12px;color:var(--sub)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:7px;height:7px;border-radius:50%}
+.evs{margin:0 16px;background:var(--surface);border-radius:16px}
+.ev{display:flex;align-items:center;gap:12px;padding:13px 16px}
+.ev+.ev{border-top:1px solid var(--line)}
+.ev .bar{width:4px;align-self:stretch;border-radius:2px;flex:none}
+.ev .tx{flex:1;min-width:0}
+.ev b{display:block;font-size:15px;font-weight:600}
+.ev.done b{color:var(--faint);text-decoration:line-through}
+.ev small{display:block;font-size:13px;color:var(--sub);margin-top:1px}
+.ev .tag{font-size:12px;font-weight:600;color:var(--sub);flex:none}
+.empty{padding:18px 16px;font-size:14px;color:var(--sub)}
+.chk{width:26px;height:26px;border-radius:50%;border:1.5px solid #C3CAC6;display:grid;place-items:center;flex:none}
+.chk svg{opacity:0}
+.chk[aria-checked="true"]{background:var(--clover);border-color:var(--clover)}
+.chk[aria-checked="true"] svg{opacity:1}
+.cal-note{padding:10px 24px 0;font-size:12px;color:var(--faint)}
+
+.rec-sum{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 16px 0;background:var(--surface);border-radius:16px;padding:14px 0}
+.rec-sum div{text-align:center}
+.rec-sum div+div{border-left:1px solid var(--line)}
+.rec-sum b{display:block;font-size:20px;font-weight:700}
+.rec-sum small{font-size:12px;color:var(--sub)}
+.log{margin:0 16px;background:var(--surface);border-radius:16px;padding:4px 16px}
+.log-i{display:grid;grid-template-columns:44px 1fr;gap:10px;padding:14px 0}
+.log-i+.log-i{border-top:1px solid var(--line)}
+.log-i time{font-size:12px;color:var(--faint);padding-top:2px;font-variant-numeric:tabular-nums}
+.verdict{display:inline-block;font-size:12px;font-weight:600;padding:2px 7px;border-radius:5px;margin-right:6px;vertical-align:1px}
+.v-rec{background:var(--clover-soft);color:var(--clover)}
+.v-skip{background:#EEF1EF;color:var(--sub)}
+.v-hold{background:var(--amber-soft);color:var(--amber)}
+.v-ok{background:var(--ink);color:#fff}
+.v-no{background:#F7E9EE;color:var(--petal-ink)}
+.v-plan{background:#E8EEF8;color:var(--exam)}
+.log-i b{font-size:14px;font-weight:600}
+.log-i p{font-size:13px;color:var(--sub);margin-top:3px}
+.log-i details{margin-top:6px}
+.log-i summary{font-size:12px;color:var(--clover);cursor:pointer;list-style:none}
+.log-i summary::-webkit-details-marker{display:none}
+.log-i details ul{margin-top:6px;padding:8px 10px;background:#F6F8F7;border-radius:8px;list-style:none;font-size:12px;color:var(--sub)}
+.log-i details li{padding:2px 0}
+.log-i details li code{font-family:inherit;font-weight:600;color:var(--ink)}
+.day-h{padding:18px 20px 8px;font-size:13px;font-weight:600;color:var(--sub)}
+
+/* spec */
 .spec-note{display:flex;align-items:center;gap:10px;margin:14px 16px 0;padding:12px 14px;background:var(--clover-soft);border-radius:14px;font-size:13px;color:#1E5A37}
 .spec-note img{width:40px}
 .fgroup{margin:22px 16px 0}
@@ -141,9 +225,7 @@ img{display:block}
 .frow label,.frow .k{font-size:15px;color:var(--sub);flex:none}
 .frow input{border:0;text-align:right;font:inherit;font-size:15px;font-weight:600;color:var(--ink);background:transparent;min-width:0;flex:1}
 .frow .v{font-size:15px;font-weight:600}
-.seg{display:flex;background:#EEF1EF;border-radius:10px;padding:3px;margin:10px 0 12px}
-.seg button{flex:1;height:36px;border-radius:8px;font-size:14px;color:var(--sub);font-weight:500}
-.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(32,35,34,.08)}
+.fbox .seg{margin:10px 0 12px;background:#EEF1EF}
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:12px 0 14px}
 .chip{height:34px;padding:0 12px;border-radius:8px;background:#EEF1EF;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
 .chip.sel{background:var(--clover-soft);color:var(--clover);font-weight:600}
@@ -158,7 +240,7 @@ img{display:block}
 .save-bar{position:sticky;bottom:72px;padding:16px 16px 12px;background:linear-gradient(to top,var(--bg) 70%,rgba(242,244,243,0))}
 .save-bar .btn{width:100%}
 
-/* my page */
+/* my */
 .me{display:flex;align-items:center;gap:14px;margin:8px 16px 0;background:var(--surface);border-radius:16px;padding:18px 16px}
 .avatar{width:52px;height:52px;border-radius:50%;background:var(--petal);display:grid;place-items:center;font-weight:700;color:var(--petal-ink);font-size:19px;flex:none}
 .me b{font-size:17px;font-weight:700;display:block}
@@ -169,24 +251,8 @@ img{display:block}
 .stats div+div{border-left:1px solid var(--line)}
 .stats b{display:block;font-size:20px;font-weight:700}
 .stats small{font-size:12px;color:var(--sub)}
-.log{margin:0 16px;background:var(--surface);border-radius:16px;padding:4px 16px}
-.log-i{display:grid;grid-template-columns:44px 1fr;gap:10px;padding:14px 0}
-.log-i+.log-i{border-top:1px solid var(--line)}
-.log-i time{font-size:12px;color:var(--faint);padding-top:2px;font-variant-numeric:tabular-nums}
-.verdict{display:inline-block;font-size:12px;font-weight:600;padding:2px 7px;border-radius:5px;margin-right:6px;vertical-align:1px}
-.v-rec{background:var(--clover-soft);color:var(--clover)}
-.v-skip{background:#EEF1EF;color:var(--sub)}
-.v-hold{background:var(--amber-soft);color:var(--amber)}
-.v-ok{background:var(--ink);color:#fff}
-.v-no{background:#F7E9EE;color:var(--petal-ink)}
-.log-i b{font-size:14px;font-weight:600}
-.log-i p{font-size:13px;color:var(--sub);margin-top:3px}
-.log-i details{margin-top:6px}
-.log-i summary{font-size:12px;color:var(--clover);cursor:pointer;list-style:none}
-.log-i summary::-webkit-details-marker{display:none}
-.log-i details ul{margin-top:6px;padding:8px 10px;background:#F6F8F7;border-radius:8px;list-style:none;font-size:12px;color:var(--sub)}
-.log-i details li{padding:2px 0}
-.log-i details li code{font-family:inherit;font-weight:600;color:var(--ink)}
+.bar-p{height:4px;border-radius:2px;background:#EEF1EF;margin-top:7px;overflow:hidden}
+.bar-p i{display:block;height:100%;background:var(--clover);border-radius:2px}
 .toggle{position:relative;width:46px;height:28px;border-radius:14px;background:#D5DBD8;flex:none;transition:background .15s}
 .toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.15)}
 .toggle[aria-checked="true"]{background:var(--clover)}
@@ -197,21 +263,23 @@ img{display:block}
 .demo .row{display:flex;flex-wrap:wrap;gap:6px}
 .demo .btn.small{background:#fff;border:1px solid var(--line)}
 
-/* sheet */
+/* sheets */
 .dim{position:fixed;inset:0;background:rgba(20,24,22,.45);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
 .dim.on{opacity:1;pointer-events:auto}
 .sheet{position:fixed;left:50%;bottom:0;width:100%;max-width:420px;z-index:21;background:var(--surface);border-radius:22px 22px 0 0;
-  transform:translate(-50%,105%);visibility:hidden;transition:transform .25s cubic-bezier(.2,.8,.2,1),visibility 0s .25s;max-height:88vh;overflow:auto;padding:10px 20px calc(20px + env(safe-area-inset-bottom))}
+  transform:translate(-50%,105%);visibility:hidden;transition:transform .25s cubic-bezier(.2,.8,.2,1),visibility 0s .25s;
+  max-height:90vh;overflow:auto;padding:10px 20px calc(20px + env(safe-area-inset-bottom))}
 .sheet.on{transform:translate(-50%,0);visibility:visible;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .grab{width:36px;height:4px;border-radius:2px;background:#D5DBD8;margin:0 auto 14px}
 .sheet-h{display:flex;gap:12px;align-items:center}
 .sheet-h img{width:58px}
 .sheet-h h3{font-size:19px;font-weight:700;line-height:1.35}
+.sheet-h p{font-size:13px;color:var(--sub);margin-top:2px}
 .prep{margin-top:18px}
 .prep h4{font-size:14px;font-weight:600;color:var(--sub);margin-bottom:6px}
-.prep ol{list-style:none;counter-reset:s}
-.prep ol li{counter-increment:s;display:flex;gap:10px;padding:9px 0;font-size:15px;border-bottom:1px solid var(--line)}
-.prep ol li::before{content:counter(s);width:22px;height:22px;border-radius:50%;background:var(--clover-soft);color:var(--clover);font-size:12px;font-weight:700;display:grid;place-items:center;flex:none;margin-top:1px}
+.prep ol{list-style:none}
+.prep ol li{display:grid;grid-template-columns:64px 1fr;gap:10px;padding:10px 0;font-size:15px;border-bottom:1px solid var(--line)}
+.prep ol li time{font-size:13px;font-weight:600;color:var(--clover);padding-top:1px;font-variant-numeric:tabular-nums}
 .prep ol li small{display:block;font-size:13px;color:var(--sub)}
 .draft{margin-top:8px;padding:14px;background:#F6F8F7;border-radius:12px;font-size:14px;line-height:1.65;color:#3A3F3C}
 .draft mark{background:#FFF3C4;color:inherit;padding:0 2px;border-radius:3px}
@@ -222,17 +290,38 @@ img{display:block}
 .reasons button{height:50px;border-radius:12px;border:1px solid var(--line);text-align:left;padding:0 16px;font-size:15px}
 .reasons button.sel{border-color:var(--clover);background:var(--clover-soft);color:#1E5A37;font-weight:600}
 
-/* toast */
+/* activity detail */
+.ad-meta{display:flex;gap:14px;margin-top:14px;font-size:13px;color:var(--sub)}
+.ad-meta strong{color:var(--danger);font-weight:600}
+.steps{list-style:none;margin-top:6px}
+.steps li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.steps li .tx{flex:1;font-size:15px}
+.steps li.done .tx{color:var(--faint);text-decoration:line-through}
+.steps li.late .tx small{color:var(--danger)}
+.steps li .tx small{display:block;font-size:12px;color:var(--sub)}
+.steps input[type=date]{font:inherit;font-size:13px;font-weight:600;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff;width:132px}
+.steps li.fixed input{background:#F6F8F7;color:var(--sub)}
+.ask{margin-top:20px;padding:16px;border-radius:16px;background:#F6F8F7}
+.ask h4{font-size:15px;font-weight:700}
+.ask p.s{font-size:13px;color:var(--sub);margin-top:2px}
+.ask .chips{padding:12px 0 10px}
+.ask .chip{background:#fff;border:1px solid var(--line)}
+.ask form{display:flex;gap:6px}
+.ask input{flex:1;min-width:0;height:44px;border-radius:10px;border:1px solid var(--line);padding:0 12px;font:inherit;font-size:14px;background:#fff}
+.ask form button{height:44px;border-radius:10px;background:var(--ink);color:#fff;padding:0 14px;font-size:14px;font-weight:600}
+.proposal{margin-top:12px;padding:14px;border-radius:12px;background:#fff;border:1px solid #CFE6D8}
+.proposal b{font-size:14px;font-weight:700;display:block}
+.proposal ul{list-style:none;margin-top:8px}
+.proposal li{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+.proposal li span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.proposal li s{color:var(--faint)}
+.proposal li em{font-style:normal;font-weight:700;color:var(--clover)}
+.proposal .row{display:flex;gap:6px;margin-top:12px}
+.proposal .row .btn{flex:1}
+
 .toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);z-index:30;background:var(--ink);color:#fff;font-size:14px;
   padding:12px 16px;border-radius:12px;opacity:0;transition:all .2s;max-width:380px;width:calc(100% - 40px);pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
-
-/* incoming banner */
-.incoming{display:none;margin:12px 16px 0;background:var(--ink);color:#fff;border-radius:16px;padding:14px 16px;gap:12px;align-items:center}
-.incoming.on{display:flex}
-.incoming img{width:44px}
-.incoming b{font-size:14px;display:block}
-.incoming small{font-size:13px;color:#C8D0CC}
 
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -246,7 +335,7 @@ img{display:block}
 <section class="screen on" id="s-home" aria-label="홈">
   <header class="top">
     <h1>토뽀</h1>
-    <button class="bell" aria-label="알림 3개">
+    <button class="bell" aria-label="알림">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10a6 6 0 1 1 12 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6Z"/><path d="M10 19.5a2.2 2.2 0 0 0 4 0"/></svg>
       <span class="dot"></span>
     </button>
@@ -261,9 +350,11 @@ img{display:block}
   </div>
   <p class="scan">오늘 오전 9시에 새 공고 <b>14개</b>를 확인했고, 그중 <b>3개</b>만 골랐어요.</p>
 
+  <div id="home-nudge"></div>
+
   <div class="incoming" id="incoming" role="status">
     <img src="assets/topo_fly.webp" alt="">
-    <div><b id="incoming-t">새 공고를 확인했어요</b><small id="incoming-s"></small></div>
+    <div><b id="incoming-t"></b><small id="incoming-s"></small></div>
   </div>
 
   <article class="pick" id="pick">
@@ -271,7 +362,7 @@ img{display:block}
       <span class="kind">공모전</span>
       <h3>2027 공공데이터 서비스 아이디어 공모전</h3>
       <p class="org">데이터누리재단</p>
-      <div class="dline"><span>마감 <strong>D-12</strong> (1월 1일)</span><span>온라인 접수</span><span>팀 1~4명</span></div>
+      <div class="dline"><span>마감 <strong data-dday="2027-01-01"></strong> (1월 1일)</span><span>온라인 접수</span><span>팀 1~4명</span></div>
     </div>
     <div class="why">
       <h4>토뽀가 고른 이유</h4>
@@ -281,12 +372,12 @@ img{display:block}
         <li><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="9" fill="#E7F4EC"/><path d="m5.5 9.2 2.3 2.3 4.7-4.8" stroke="#1F8A4C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span>필수 역량 3개를 모두 갖고 있어요<em>SQL, 데이터 분석, 기획서 작성</em></span></li>
         <li><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="9" fill="#E7F4EC"/><path d="m5.5 9.2 2.3 2.3 4.7-4.8" stroke="#1F8A4C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>기말고사(12월 15~19일)가 끝난 뒤라 일정이 안 겹쳐요</span></li>
+          <span>진행 중인 앱 기획 경진대회와 마감이 5일 차이라 준비 기간이 안 겹쳐요</span></li>
         <li class="gap"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="9" fill="#FBF1DE"/><path d="M9 5v5" stroke="#9A6412" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="12.8" r="1.1" fill="#9A6412"/></svg>
-          <span>우대 조건인 Figma 경험이 없어요<em>화면 설계 1장만 넣어도 충분해요. 준비 목록에 넣어 둘게요.</em></span></li>
+          <span>우대 조건인 Figma 경험이 없어요<em>화면 설계 1장만 넣어도 충분해요. 준비 일정에 넣어 둘게요.</em></span></li>
       </ul>
     </div>
-    <div class="acts">
+    <div class="acts" id="pick-acts">
       <button class="btn ghost" data-open="sheet-no">관심 없어요</button>
       <button class="btn primary" data-open="sheet-prep">지원 준비 시작하기</button>
     </div>
@@ -308,11 +399,8 @@ img{display:block}
   </div>
 
   <div class="sec">
-    <div class="sec-t"><h3>이것도 잘 맞아요</h3><span>2개</span></div>
-    <div class="group" id="more">
-      <button class="item"><span class="ic i">인턴</span><span class="tx"><b>서비스 기획 체험형 인턴 3기</b><small>클로버랩, 판교, 주 3일</small></span><span class="dd soon">D-5</span></button>
-      <button class="item"><span class="ic a">대외</span><span class="tx"><b>대학생 IT 서비스 기획단 5기</b><small>온라인, 1월~4월</small></span><span class="dd">D-19</span></button>
-    </div>
+    <div class="sec-t"><h3>이것도 잘 맞아요</h3><span id="more-n"></span></div>
+    <div class="group" id="more"></div>
   </div>
 
   <div class="sec">
@@ -330,6 +418,91 @@ img{display:block}
   </div>
 
   <p class="foot-note">공고 정보는 각 기관의 모집 공고를 바탕으로 하며, 지원은 하늘님이 승인한 뒤에만 진행돼요.</p>
+</section>
+
+<!-- ================= 토뽀's Diary ================= -->
+<section class="screen" id="s-diary" aria-label="토뽀's Diary">
+  <header class="top"><h1>토뽀's Diary</h1></header>
+  <div class="seg diary-seg" role="tablist">
+    <button class="on" role="tab" aria-selected="true" data-dpane="pane-cal">캘린더</button>
+    <button role="tab" aria-selected="false" data-dpane="pane-rec">추천 기록</button>
+  </div>
+
+  <div id="pane-cal">
+    <div id="diary-nudge"></div>
+    <div class="cal">
+      <div class="cal-h">
+        <b id="cal-title"></b>
+        <div class="mv">
+          <button id="cal-prev" aria-label="이전 달"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
+          <button id="cal-next" aria-label="다음 달"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div>
+      </div>
+      <div class="wk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+      <div class="grid" id="cal-grid"></div>
+      <div class="legend">
+        <span><i class="t-dl"></i>지원 마감</span>
+        <span><i class="t-int"></i>관심 공고 마감</span>
+        <span><i class="t-step"></i>준비 일정</span>
+        <span><i class="t-exam"></i>시험</span>
+      </div>
+    </div>
+    <div class="day-h" id="day-title"></div>
+    <div class="evs" id="day-list"></div>
+    <p class="cal-note">시험 일정은 하늘님 목표에 맞는 것만 넣어요. SQLD는 이미 갖고 있어서 뺐어요.</p>
+  </div>
+
+  <div id="pane-rec" class="hide">
+    <div class="rec-sum">
+      <div><b>52</b><small>12월에 확인한 공고</small></div>
+      <div><b id="rec-n">9</b><small>추천</small></div>
+      <div><b>43</b><small>알리지 않음</small></div>
+    </div>
+    <div class="day-h">오늘</div>
+    <div class="log" id="log">
+      <div class="log-i"><time>09:14</time><div>
+        <span class="verdict v-rec">추천</span><b>공공데이터 서비스 아이디어 공모전</b>
+        <p>희망 직무 일치, 필수 역량 3/3, 진행 중인 활동과 마감이 겹치지 않음</p>
+        <details><summary>확인한 정보 보기</summary><ul>
+          <li><code>get_user_profile</code> 희망 직무, 보유 기술</li>
+          <li><code>check_eligibility</code> 지원 자격 충족</li>
+          <li><code>check_schedule</code> 진행 중인 활동 2개와 비교, 충돌 없음</li>
+          <li><code>analyze_skill_gap</code> 우대 조건 Figma 부족</li>
+        </ul></details>
+      </div></div>
+      <div class="log-i"><time>09:13</time><div>
+        <span class="verdict v-hold">확인 요청</span><b>AI 서비스 기획 인턴</b>
+        <p>졸업 예정일 정보가 자격 조건과 맞는지 확실하지 않음</p>
+      </div></div>
+      <div class="log-i"><time>09:12</time><div>
+        <span class="verdict v-skip">알리지 않음</span><b>청년 오프라인 서포터즈 12기</b>
+        <p>교환학생 기간(3~6월)과 활동 기간이 겹침</p>
+        <details><summary>확인한 정보 보기</summary><ul>
+          <li><code>get_opportunity</code> 활동 기간 3월~7월, 오프라인</li>
+          <li><code>check_schedule</code> 교환학생 일정과 충돌</li>
+        </ul></details>
+      </div></div>
+      <div class="log-i"><time>09:12</time><div>
+        <span class="verdict v-skip">알리지 않음</span><b>공공데이터 서비스 아이디어 공모전</b>
+        <p>이미 확인한 공고와 같은 공고 (중복)</p>
+      </div></div>
+      <div class="log-i"><time>09:10</time><div>
+        <span class="verdict v-plan">일정 확인</span><b>대학생 앱 기획 경진대회</b>
+        <p>어제까지였던 '경쟁 서비스 조사'가 완료되지 않음, 일정 조정 제안</p>
+      </div></div>
+    </div>
+    <div class="day-h">어제</div>
+    <div class="log">
+      <div class="log-i"><time>18:40</time><div>
+        <span class="verdict v-no">거절</span><b>마케팅 콘텐츠 크리에이터 1기</b>
+        <p>이유: 분야가 안 맞아요. 마케팅 분야를 추천에서 뺌</p>
+      </div></div>
+      <div class="log-i"><time>09:15</time><div>
+        <span class="verdict v-ok">승인</span><b>데이터 분석 인턴 (겨울)</b>
+        <p>자기소개서 초안 저장, 준비 일정 3개를 캘린더에 추가</p>
+      </div></div>
+    </div>
+  </div>
 </section>
 
 <!-- ================= 나의 스펙 ================= -->
@@ -377,6 +550,15 @@ img{display:block}
   </div>
 
   <div class="fgroup">
+    <h3>준비 중인 자격증</h3>
+    <div class="fbox"><div class="chips">
+      <span class="chip sel">ADsP</span>
+      <button class="chip add">+ 추가</button>
+    </div></div>
+    <p class="help">시험 접수일과 시험일을 캘린더에 넣어 드려요.</p>
+  </div>
+
+  <div class="fgroup">
     <h3>경험</h3>
     <div class="fbox">
       <div class="exp"><b>학식 혼잡도 알림 서비스</b><small>교내 해커톤 장려상, 기획과 데이터 분석 담당</small></div>
@@ -391,7 +573,7 @@ img{display:block}
       <div class="frow"><span class="k">교환학생</span><span class="v">2027년 3월 ~ 6월</span></div>
       <div class="frow"><span class="k">시험 기간</span><span class="v">12월 15일 ~ 19일</span></div>
     </div>
-    <p class="help">이 기간과 겹치는 오프라인 활동은 추천하지 않아요.</p>
+    <p class="help">이 기간과 겹치는 오프라인 활동은 추천하지 않고, 준비 일정도 이 기간을 피해서 짜요.</p>
   </div>
 
   <div class="fgroup">
@@ -426,59 +608,25 @@ img{display:block}
     <button class="edit">편집</button>
   </div>
   <div class="stats">
-    <div><b id="st-apply">2</b><small>지원 준비 중</small></div>
-    <div><b>4</b><small>관심 공고</small></div>
+    <div><b id="st-act"></b><small>진행 중인 활동</small></div>
+    <div><b id="st-int"></b><small>관심 공고</small></div>
     <div><b id="st-skip">11</b><small>알리지 않은 공고</small></div>
   </div>
 
   <div class="sec">
-    <div class="sec-t"><h3>지원 관리</h3><span id="apply-n">2개</span></div>
-    <div class="group" id="apply-list">
-      <button class="item"><span class="ic i">인턴</span><span class="tx"><b>데이터 분석 인턴 (겨울)</b><small>자기소개서 초안 완성, 제출 전</small></span><span class="dd soon">D-3</span></button>
-      <button class="item"><span class="ic c">공모</span><span class="tx"><b>대학생 앱 기획 경진대회</b><small>체크리스트 4개 중 2개 완료</small></span><span class="dd">D-16</span></button>
-    </div>
+    <div class="sec-t"><h3>진행 중인 활동</h3><span>눌러서 일정 조정</span></div>
+    <div class="group" id="act-list"></div>
   </div>
 
   <div class="sec">
-    <div class="sec-t"><h3>토뽀 활동 기록</h3><span>오늘</span></div>
-    <div class="log" id="log">
-      <div class="log-i"><time>09:14</time><div>
-        <span class="verdict v-rec">추천</span><b>공공데이터 서비스 아이디어 공모전</b>
-        <p>희망 직무 일치, 필수 역량 3/3, 일정 충돌 없음</p>
-        <details><summary>확인한 정보 보기</summary><ul>
-          <li><code>get_user_profile</code> 희망 직무, 보유 기술</li>
-          <li><code>check_eligibility</code> 지원 자격 충족</li>
-          <li><code>check_schedule</code> 충돌 없음</li>
-          <li><code>analyze_skill_gap</code> 우대 조건 Figma 부족</li>
-        </ul></details>
-      </div></div>
-      <div class="log-i"><time>09:13</time><div>
-        <span class="verdict v-hold">확인 요청</span><b>AI 서비스 기획 인턴</b>
-        <p>졸업 예정일 정보가 자격 조건과 맞는지 확실하지 않음</p>
-      </div></div>
-      <div class="log-i"><time>09:12</time><div>
-        <span class="verdict v-skip">알리지 않음</span><b>청년 오프라인 서포터즈 12기</b>
-        <p>교환학생 기간(3~6월)과 활동 기간이 겹침</p>
-        <details><summary>확인한 정보 보기</summary><ul>
-          <li><code>get_opportunity</code> 활동 기간 3월~7월, 오프라인</li>
-          <li><code>check_schedule</code> 교환학생 일정과 충돌</li>
-        </ul></details>
-      </div></div>
-      <div class="log-i"><time>09:12</time><div>
-        <span class="verdict v-skip">알리지 않음</span><b>공공데이터 서비스 아이디어 공모전</b>
-        <p>이미 확인한 공고와 같은 공고 (중복)</p>
-      </div></div>
-      <div class="log-i"><time>어제</time><div>
-        <span class="verdict v-no">거절</span><b>마케팅 콘텐츠 크리에이터 1기</b>
-        <p>이유: 분야가 안 맞아요. 마케팅 분야를 추천에서 뺌</p>
-      </div></div>
-    </div>
+    <div class="sec-t"><h3>관심 공고</h3><span>마감일은 캘린더에 표시돼요</span></div>
+    <div class="group" id="int-list"></div>
   </div>
 
   <div class="sec">
     <div class="sec-t"><h3>알림</h3></div>
     <div class="group menu">
-      <div class="item"><span class="tx"><b>토뽀가 먼저 알려주기</b><small>잘 맞는 공고가 생겼을 때만 알려요</small></span>
+      <div class="item"><span class="tx"><b>토뽀가 먼저 알려주기</b><small>잘 맞는 공고나 밀린 일정이 있을 때만 알려요</small></span>
         <button class="toggle" role="switch" aria-checked="true" aria-label="토뽀가 먼저 알려주기"></button></div>
       <div class="item"><span class="tx"><b>방해 금지 시간</b><small>밤 11시 ~ 아침 8시</small></span>
         <button class="toggle" role="switch" aria-checked="true" aria-label="방해 금지 시간"></button></div>
@@ -489,7 +637,7 @@ img{display:block}
   <div class="sec">
     <div class="sec-t"><h3>시연 도구</h3></div>
     <div class="demo">
-      <p>이벤트를 보내면 홈 화면과 활동 기록에 토뽀의 판단이 바로 반영돼요.</p>
+      <p>이벤트를 보내면 홈, 캘린더, 추천 기록에 토뽀의 판단이 바로 반영돼요.</p>
       <div class="row">
         <button class="btn small" data-demo="new">새 공고 도착</button>
         <button class="btn small" data-demo="dup">같은 공고 중복 도착</button>
@@ -507,11 +655,18 @@ img{display:block}
   </div>
 </section>
 
-<!-- bottom nav -->
+<!-- nav -->
 <nav class="nav" aria-label="메뉴">
   <button class="on" data-tab="s-home" aria-current="page">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1v-8.5Z"/></svg>
     홈</button>
+  <button data-tab="s-diary">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+      <g id="leaf"><path d="M12 11.2C9.6 9.6 8.3 7.6 9 6.1c.6-1.2 2.2-1.2 3 .1.8-1.3 2.4-1.3 3-.1.7 1.5-.6 3.5-3 5.1Z"/></g>
+      <use href="#leaf" transform="rotate(90 12 11.6)"/><use href="#leaf" transform="rotate(180 12 11.6)"/><use href="#leaf" transform="rotate(270 12 11.6)"/>
+      <path d="M12.6 12.4c1.2 2.3 2.4 4.6 4.4 7.6"/>
+    </svg>
+    토뽀's Diary</button>
   <button data-tab="s-spec">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 3.5V5h6V3.5M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg>
     나의 스펙</button>
@@ -527,22 +682,23 @@ img{display:block}
   <div class="grab"></div>
   <div class="sheet-h">
     <img src="assets/topo_review.webp" alt="">
-    <h3 id="prep-t">이렇게 준비해 둘게요</h3>
+    <div><h3 id="prep-t">이렇게 준비해 볼까요?</h3><p>진행 중인 앱 기획 경진대회 일정과 겹치지 않게 짰어요</p></div>
   </div>
   <div class="prep">
-    <h4>지원 체크리스트</h4>
+    <h4>준비 일정</h4>
     <ol>
-      <li><span>팀원 모으기<small>1~4명, 12월 24일까지</small></span></li>
-      <li><span>활용할 공공데이터 고르기<small>학식 혼잡도 프로젝트에서 쓴 유동인구 데이터 추천</small></span></li>
-      <li><span>Figma로 화면 설계 1장 만들기<small>우대 조건 보완</small></span></li>
-      <li><span>기획서 제출<small>1월 1일 오후 6시 마감</small></span></li>
+      <li><time>12/23 (수)</time><span>팀원 모으기<small>1~4명</small></span></li>
+      <li><time>12/26 (토)</time><span>활용할 공공데이터 고르기<small>학식 혼잡도 프로젝트에서 쓴 유동인구 데이터 추천</small></span></li>
+      <li><time>12/29 (화)</time><span>Figma로 화면 설계 1장 만들기<small>우대 조건 보완</small></span></li>
+      <li><time>12/31 (목)</time><span>기획서 완성</span></li>
+      <li><time>1/1 (금)</time><span>기획서 제출<small>오후 6시 마감</small></span></li>
     </ol>
   </div>
   <div class="prep">
     <h4>기획서 첫 문단 초안</h4>
     <div class="draft">점심시간마다 학생식당 앞에 20분씩 줄을 서는 문제를 <mark>교내 유동인구 데이터</mark>로 풀어 본 경험이 있습니다. 이번에는 같은 접근을 지역 공공시설로 넓혀, …</div>
   </div>
-  <p class="consent"><b>승인하면</b> 지원 관리에 추가하고, 마감 3일 전에 다시 알려드려요. 지원서는 하늘님이 직접 제출해요.</p>
+  <p class="consent"><b>승인하면</b> 진행 중인 활동에 추가하고 준비 일정 5개를 캘린더에 넣어요. 일정이 밀리면 토뽀가 먼저 알려드려요. 지원서는 하늘님이 직접 제출해요.</p>
   <div class="acts">
     <button class="btn ghost" data-close>나중에</button>
     <button class="btn primary" id="approve">승인하고 추가하기</button>
@@ -563,38 +719,82 @@ img{display:block}
   </div>
   <div class="acts">
     <button class="btn ghost" data-close>취소</button>
-    <button class="btn primary" id="reject" disabled style="opacity:.4">추천에서 빼기</button>
+    <button class="btn primary" id="reject" disabled>추천에서 빼기</button>
   </div>
 </div>
+
+<div class="sheet" id="sheet-act" role="dialog" aria-modal="true" aria-labelledby="act-t"></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
 <script>
+/* ---------- 기본 ---------- */
 const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const TODAY = new Date(2026, 11, 21);           // 시연 기준일
+const DAY = 864e5;
+const D = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const key = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const add = (s, n) => key(new Date(D(s).getTime() + n*DAY));
+const WD = ['일','월','화','수','목','금','토'];
+const md = s => { const d=D(s); return `${d.getMonth()+1}/${d.getDate()} (${WD[d.getDay()]})`; };
+const mdLong = s => { const d=D(s); return `${d.getMonth()+1}월 ${d.getDate()}일 (${WD[d.getDay()]})`; };
+const dday = s => { const n = Math.round((D(s)-TODAY)/DAY); return n===0 ? 'D-DAY' : n>0 ? 'D-'+n : '마감'; };
+const todayKey = key(TODAY);
 
-/* tabs */
-$$('.nav button').forEach(b => b.addEventListener('click', () => {
-  $$('.nav button').forEach(x => { x.classList.remove('on'); x.removeAttribute('aria-current'); });
-  b.classList.add('on'); b.setAttribute('aria-current','page');
-  $$('.screen').forEach(s => s.classList.toggle('on', s.id === b.dataset.tab));
-  window.scrollTo(0,0);
-}));
+/* ---------- 데이터 (나중에 API로 교체) ---------- */
+const state = {
+  activities: [
+    { id:'intern-data', kind:'인턴', ic:'i', title:'데이터 분석 인턴 (겨울)', org:'한빛데이터', deadline:'2026-12-24',
+      steps:[
+        { date:'2026-12-19', text:'자기소개서 초안 다듬기', done:true },
+        { date:'2026-12-22', text:'포트폴리오 링크 정리', done:false },
+        { date:'2026-12-24', text:'지원서 제출', done:false, fixed:true }
+      ]},
+    { id:'app-contest', kind:'공모전', ic:'c', title:'대학생 앱 기획 경진대회', org:'새싹IT재단', deadline:'2027-01-06',
+      steps:[
+        { date:'2026-12-16', text:'팀 구성', done:true },
+        { date:'2026-12-18', text:'아이디어 확정', done:true },
+        { date:'2026-12-20', text:'경쟁 서비스 조사', done:false },
+        { date:'2026-12-22', text:'화면 흐름도 그리기', done:false },
+        { date:'2026-12-28', text:'기획서 초안', done:false },
+        { date:'2027-01-04', text:'발표 자료 만들기', done:false },
+        { date:'2027-01-06', text:'기획서 제출', done:false, fixed:true }
+      ]}
+  ],
+  opps: [
+    { id:'intern-svc', kind:'인턴', ic:'i', title:'서비스 기획 체험형 인턴 3기', sub:'클로버랩, 판교, 주 3일', deadline:'2026-12-26', interest:true },
+    { id:'act-it', kind:'대외', ic:'a', title:'대학생 IT 서비스 기획단 5기', sub:'온라인, 1월~4월', deadline:'2027-01-09', interest:false }
+  ],
+  exams: [   // 2027년도 데이터자격검정 일정 (ADsP 52회). 사용자 목표에 맞는 것만 표시
+    { date:'2027-01-25', text:'ADsP 52회 접수 시작', sub:'1월 29일까지, 오전 10시부터' },
+    { date:'2027-01-29', text:'ADsP 52회 접수 마감', sub:'오후 6시까지' },
+    { date:'2027-02-27', text:'ADsP 52회 시험', sub:'오전 10시, 9시 30분까지 입실' }
+  ],
+  pending: null
+};
 
-/* toast */
+/* ---------- 공통 UI ---------- */
 let tt;
-function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),2400); }
-
-/* sheets */
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),2600); }
 function openSheet(id){ $('#dim').classList.add('on'); $('#'+id).classList.add('on'); }
-function closeSheets(){ $('#dim').classList.remove('on'); $$('.sheet').forEach(s=>s.classList.remove('on')); }
-$$('[data-open]').forEach(b => b.addEventListener('click', () => openSheet(b.dataset.open)));
-$$('[data-close]').forEach(b => b.addEventListener('click', closeSheets));
+function closeSheets(){ $('#dim').classList.remove('on'); $$('.sheet').forEach(s=>s.classList.remove('on')); state.pending=null; }
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'); if(o) openSheet(o.dataset.open);
+  if(e.target.closest('[data-close]')) closeSheets();
+  const g = e.target.closest('[data-go]'); if(g) goTab(g.dataset.go);
+});
 $('#dim').addEventListener('click', closeSheets);
 document.addEventListener('keydown', e => { if(e.key==='Escape') closeSheets(); });
 
-/* activity log */
+function goTab(id){
+  $$('.nav button').forEach(x => { const on = x.dataset.tab===id; x.classList.toggle('on',on); on ? x.setAttribute('aria-current','page') : x.removeAttribute('aria-current'); });
+  $$('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  window.scrollTo(0,0);
+}
+$$('.nav button').forEach(b => b.addEventListener('click', () => goTab(b.dataset.tab)));
+
 function now(){ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function log(kind, label, title, reason){
   const el=document.createElement('div'); el.className='log-i';
@@ -602,91 +802,302 @@ function log(kind, label, title, reason){
   $('#log').prepend(el);
 }
 
-/* approve */
-$('#approve').addEventListener('click', () => {
-  closeSheets();
-  const li=document.createElement('button'); li.className='item';
-  li.innerHTML='<span class="ic c">공모</span><span class="tx"><b>2027 공공데이터 서비스 아이디어 공모전</b><small>체크리스트 4개 중 0개 완료</small></span><span class="dd soon">D-12</span>';
-  $('#apply-list').prepend(li);
-  const n=$('#apply-list').children.length; $('#apply-n').textContent=n+'개'; $('#st-apply').textContent=n;
-  $('#pick .acts').innerHTML='<button class="btn ghost" style="flex:1" data-tabgo="s-my">지원 관리에서 보기</button>';
-  $('[data-tabgo]').addEventListener('click',()=>$('.nav button[data-tab="s-my"]').click());
-  log('v-ok','승인','공공데이터 서비스 아이디어 공모전','지원 관리에 추가, 체크리스트와 초안 저장');
-  toast('지원 관리에 추가했어요');
+/* ---------- 캘린더 이벤트 모으기 ---------- */
+function eventsOn(k){
+  const out=[];
+  state.activities.forEach(a => {
+    a.steps.forEach((s,i) => { if(s.date===k) out.push({ type: s.fixed?'t-dl':'t-step', text:s.text, sub:a.title, act:a.id, idx:i, done:s.done, fixed:s.fixed }); });
+  });
+  state.opps.filter(o=>o.interest && o.deadline===k).forEach(o => out.push({ type:'t-int', text:o.title+' 마감', sub:'관심 공고, '+o.sub }));
+  state.exams.filter(x=>x.date===k).forEach(x => out.push({ type:'t-exam', text:x.text, sub:x.sub }));
+  return out;
+}
+
+/* ---------- 토뽀가 먼저 꺼내는 말 ---------- */
+function findLate(){
+  for(const a of state.activities){
+    const i = a.steps.findIndex(s => !s.done && !s.fixed && s.date < todayKey);
+    if(i>-1) return { a, i };
+  }
+  return null;
+}
+function planShift(a, idx, newDate){
+  // idx 단계를 newDate로 옮기고, 뒤 단계가 같은 날 이전이면 하루씩 민다. 제출일(fixed)은 그대로.
+  const changes=[]; let prev=newDate;
+  changes.push({ i:idx, from:a.steps[idx].date, to:newDate });
+  for(let j=idx+1;j<a.steps.length;j++){
+    const s=a.steps[j]; if(s.done||s.fixed) continue;
+    if(s.date<=prev){ const to=add(prev,1); changes.push({ i:j, from:s.date, to }); prev=to; } else break;
+  }
+  return changes;
+}
+function nudgeHTML(where){
+  const late=findLate();
+  if(late){
+    const s=late.a.steps[late.i];
+    const ch=planShift(late.a, late.i, add(todayKey,1));
+    const extra = ch.length>1 ? ` 원래 그날 하려던 '${late.a.steps[ch[1].i].text}'도 ${md(ch[1].to)}로 미룰게요.` : '';
+    state.pendingNudge={ a:late.a.id, ch };
+    return `<div class="nudge"><img src="assets/topo_comfort.webp" alt="">
+      <div><b>'${s.text}' 일정이 ${md(s.date)}까지였어요</b>
+      <p>${late.a.title} 일정이에요. 내일로 옮길까요?${extra} 제출일은 그대로예요.</p>
+      <div class="row"><button class="btn small yes" data-nudge="move">내일로 옮기기</button>
+      <button class="btn small" data-nudge="done">이미 했어요</button>
+      ${where==='home'?'<button class="btn small" data-go="s-diary">캘린더 보기</button>':''}</div></div></div>`;
+  }
+  // 밀린 일이 없으면: 가장 가까운 마감
+  const next=state.activities.map(a=>({a,d:a.deadline})).filter(x=>x.d>=todayKey).sort((x,y)=>x.d<y.d?-1:1)[0];
+  if(!next || where==='home') return '';
+  const left=next.a.steps.filter(s=>!s.done).length;
+  return `<div class="nudge calm"><img src="assets/topo_cheer.webp" alt="">
+    <div><b>밀린 일정이 없어요</b><p>가장 가까운 마감은 ${next.a.title} (${dday(next.d)})이고, 남은 할 일은 ${left}개예요.</p></div></div>`;
+}
+document.addEventListener('click', e => {
+  const b=e.target.closest('[data-nudge]'); if(!b) return;
+  const p=state.pendingNudge; if(!p) return;
+  const a=state.activities.find(x=>x.id===p.a);
+  if(b.dataset.nudge==='move'){
+    p.ch.forEach(c => a.steps[c.i].date=c.to);
+    log('v-ok','승인',a.title,'일정 조정: '+p.ch.map(c=>`'${a.steps[c.i].text}' ${md(c.from)}에서 ${md(c.to)}로`).join(', '));
+    toast('일정을 옮기고 캘린더에 반영했어요');
+  } else {
+    a.steps[p.ch[0].i].done=true;
+    log('v-plan','완료 확인',a.title,`'${a.steps[p.ch[0].i].text}' 완료로 표시`);
+    toast('완료로 표시했어요');
+  }
+  renderAll();
 });
 
-/* reject */
+/* ---------- 캘린더 ---------- */
+let view = { y:2026, m:11 }, sel = todayKey;
+function renderCal(){
+  $('#cal-title').textContent = `${view.y}년 ${view.m+1}월`;
+  const first = new Date(view.y, view.m, 1), start = first.getDay(), days = new Date(view.y, view.m+1, 0).getDate();
+  let h='';
+  for(let i=0;i<start;i++) h+='<span class="d out"></span>';
+  for(let d=1; d<=days; d++){
+    const k = key(new Date(view.y, view.m, d)), wd = new Date(view.y, view.m, d).getDay();
+    const evs = eventsOn(k);
+    const types = [...new Set(evs.map(e=>e.type))].slice(0,3);
+    const cls = ['d', k===todayKey?'today':'', k===sel?'sel':'', wd===0?'sun':'', wd===6?'sat':''].join(' ');
+    h += `<button class="${cls}" data-day="${k}" aria-label="${mdLong(k)}, 일정 ${evs.length}개"><span class="n">${d}</span><span class="dots">${types.map(t=>`<i class="${t}"></i>`).join('')}</span></button>`;
+  }
+  $('#cal-grid').innerHTML = h;
+  renderDay();
+}
+function renderDay(){
+  $('#day-title').textContent = mdLong(sel) + (sel===todayKey ? ' 오늘' : '');
+  const evs = eventsOn(sel);
+  if(!evs.length){
+    const nextK = (()=>{ for(let i=1;i<60;i++){ const k=add(sel,i); if(eventsOn(k).length) return k; } })();
+    $('#day-list').innerHTML = `<p class="empty">일정이 없어요.${nextK?` 다음 일정은 ${mdLong(nextK)}이에요.`:''}</p>`;
+    return;
+  }
+  $('#day-list').innerHTML = evs.map(e => `
+    <div class="ev ${e.done?'done':''}">
+      <span class="bar ${e.type}"></span>
+      <span class="tx"><b>${e.text}</b><small>${e.sub}</small></span>
+      ${e.act && !e.fixed ? `<button class="chk" role="checkbox" aria-checked="${e.done}" aria-label="${e.text} 완료" data-chk="${e.act}:${e.idx}">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="m3 7.2 2.6 2.6L11 4.4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
+        : `<span class="tag">${e.type==='t-exam'?'시험':e.type==='t-int'?'관심':'마감'}</span>`}
+    </div>`).join('');
+}
+$('#cal-grid').addEventListener('click', e => { const b=e.target.closest('[data-day]'); if(!b) return; sel=b.dataset.day; renderCal(); });
+$('#cal-prev').addEventListener('click', () => { view.m--; if(view.m<0){view.m=11;view.y--;} renderCal(); });
+$('#cal-next').addEventListener('click', () => { view.m++; if(view.m>11){view.m=0;view.y++;} renderCal(); });
+document.addEventListener('click', e => {
+  const c=e.target.closest('[data-chk]'); if(!c) return;
+  const [id,i]=c.dataset.chk.split(':'); const a=state.activities.find(x=>x.id===id);
+  a.steps[i].done=!a.steps[i].done; renderAll();
+  if(a.steps[i].done) toast(`'${a.steps[i].text}' 완료`);
+});
+
+$$('[data-dpane]').forEach(b => b.addEventListener('click', () => {
+  $$('[data-dpane]').forEach(x=>{ x.classList.toggle('on',x===b); x.setAttribute('aria-selected',x===b); });
+  $('#pane-cal').classList.toggle('hide', b.dataset.dpane!=='pane-cal');
+  $('#pane-rec').classList.toggle('hide', b.dataset.dpane!=='pane-rec');
+}));
+
+/* ---------- 홈: 추가 추천 목록 ---------- */
+const bmSVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6.5 4h11a1 1 0 0 1 1 1v15l-6.5-4.2L5.5 20V5a1 1 0 0 1 1-1Z"/></svg>';
+function renderMore(){
+  $('#more').innerHTML = state.opps.map(o => `
+    <div class="item"><span class="ic ${o.ic}">${o.kind}</span><span class="tx"><b>${o.title}</b><small>${o.sub}</small></span>
+    <span class="dd ${D(o.deadline)-TODAY<=5*DAY?'soon':''}">${dday(o.deadline)}</span>
+    <button class="bm" aria-pressed="${o.interest}" aria-label="관심 공고에 담기" data-bm="${o.id}">${bmSVG}</button></div>`).join('');
+  $('#more-n').textContent = state.opps.length+'개';
+}
+document.addEventListener('click', e => {
+  const b=e.target.closest('[data-bm]'); if(!b) return;
+  const o=state.opps.find(x=>x.id===b.dataset.bm); o.interest=!o.interest;
+  log(o.interest?'v-rec':'v-skip', o.interest?'관심':'관심 해제', o.title, o.interest?'마감일 '+md(o.deadline)+'을 캘린더에 표시':'캘린더에서 마감일 제거');
+  toast(o.interest ? '관심 공고에 담았어요. 마감일을 캘린더에 표시했어요' : '관심 공고에서 뺐어요');
+  renderAll();
+});
+
+/* ---------- 마이페이지 ---------- */
+function renderMy(){
+  $('#act-list').innerHTML = state.activities.map(a => {
+    const done=a.steps.filter(s=>s.done).length, n=a.steps.length, late=a.steps.some(s=>!s.done&&!s.fixed&&s.date<todayKey);
+    return `<button class="item" data-act="${a.id}"><span class="ic ${a.ic}">${a.kind==='공모전'?'공모':a.kind}</span>
+      <span class="tx"><b>${a.title}</b><small>${late?'<span style="color:var(--danger)">밀린 일정 있음</span>, ':''}할 일 ${n}개 중 ${done}개 완료</small>
+      <span class="bar-p"><i style="width:${Math.round(done/n*100)}%"></i></span></span>
+      <span class="dd ${D(a.deadline)-TODAY<=3*DAY?'soon':''}">${dday(a.deadline)}</span></button>`;
+  }).join('');
+  const ints=state.opps.filter(o=>o.interest);
+  $('#int-list').innerHTML = ints.length ? ints.map(o => `<div class="item"><span class="ic ${o.ic}">${o.kind}</span><span class="tx"><b>${o.title}</b><small>마감 ${mdLong(o.deadline)}</small></span><span class="dd ${D(o.deadline)-TODAY<=5*DAY?'soon':''}">${dday(o.deadline)}</span></div>`).join('')
+    : '<p class="empty">홈에서 책갈피를 누르면 여기에 모여요.</p>';
+  $('#st-act').textContent=state.activities.length; $('#st-int').textContent=ints.length;
+}
+
+/* ---------- 진행 중인 활동 상세 ---------- */
+let openAct=null;
+const ASKS = [
+  { label:'크리스마스(24~25일)는 비워줘', run:a => {
+      const ch=[]; a.steps.forEach((s,i)=>{ if(!s.done && !s.fixed && (s.date.endsWith('12-24')||s.date.endsWith('12-25'))) ch.push({i,from:s.date,to:'2026-12-26'}); }); return ch; } },
+  { label:'제출 하루 전에 다 끝낼래', run:a => {
+      const last=add(a.deadline,-1), ch=[]; let cap=add(last,-1);
+      for(let i=a.steps.length-1;i>=0;i--){ const s=a.steps[i]; if(s.done||s.fixed) continue; if(s.date>cap){ ch.unshift({i,from:s.date,to:cap}); cap=add(cap,-1);} else break; }
+      return ch; } },
+  { label:'주말에는 쉬고 싶어', run:a => {
+      const ch=[]; a.steps.forEach((s,i)=>{ if(s.done||s.fixed) return; const wd=D(s.date).getDay(); if(wd===0||wd===6){ let t=add(s.date, wd===6?-1:-2); if(t<=todayKey) t=add(s.date, wd===6?2:1); ch.push({i,from:s.date,to:t}); } }); return ch; } }
+];
+function renderAct(){
+  const a=state.activities.find(x=>x.id===openAct); if(!a) return;
+  const done=a.steps.filter(s=>s.done).length;
+  $('#sheet-act').innerHTML = `
+    <div class="grab"></div>
+    <div class="sheet-h"><img src="assets/topo_review.webp" alt=""><div><h3 id="act-t">${a.title}</h3><p>${a.org}</p></div></div>
+    <div class="ad-meta"><span>마감 <strong>${dday(a.deadline)}</strong> (${mdLong(a.deadline)})</span><span>할 일 ${a.steps.length}개 중 ${done}개 완료</span></div>
+    <div class="prep"><h4>준비 일정</h4>
+    <ul class="steps">${a.steps.map((s,i)=>{
+      const late=!s.done&&!s.fixed&&s.date<todayKey;
+      return `<li class="${s.done?'done':''} ${s.fixed?'fixed':''} ${late?'late':''}">
+        ${s.fixed?'<span class="chk" style="border-style:dashed" aria-hidden="true"></span>':`<button class="chk" role="checkbox" aria-checked="${s.done}" aria-label="${s.text} 완료" data-chk="${a.id}:${i}"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="m3 7.2 2.6 2.6L11 4.4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`}
+        <span class="tx">${s.text}${late?'<small>예정일이 지났어요</small>':s.fixed?'<small>공고 마감일이라 바꿀 수 없어요</small>':''}</span>
+        <input type="date" value="${s.date}" ${s.fixed?'disabled':''} data-date="${i}" aria-label="${s.text} 날짜"></li>`; }).join('')}</ul></div>
+    <div class="ask">
+      <h4>토뽀에게 일정 조정 부탁하기</h4>
+      <p class="s">바꿀 일정을 보여 드리고, 승인하면 캘린더에 반영해요.</p>
+      <div class="chips">${ASKS.map((q,i)=>`<button class="chip" data-ask="${i}">${q.label}</button>`).join('')}</div>
+      <form id="ask-form"><input id="ask-in" placeholder="예: 다음 주 월요일은 하루 종일 안 돼" aria-label="일정 조정 요청"><button>보내기</button></form>
+      <div id="proposal"></div>
+    </div>`;
+}
+function showProposal(a, ch, label){
+  const box=$('#proposal');
+  if(!ch.length){ box.innerHTML=`<div class="proposal"><b>바꿀 일정이 없어요</b><p style="font-size:13px;color:var(--sub);margin-top:4px">'${label}' 조건에 걸리는 일정이 없어요.</p></div>`; return; }
+  state.pending={ a:a.id, ch, label };
+  box.innerHTML=`<div class="proposal"><b>이렇게 바꿀게요</b><ul>${ch.map(c=>`<li><span>${a.steps[c.i].text}</span><span><s>${md(c.from)}</s> <em>${md(c.to)}</em></span></li>`).join('')}</ul>
+    <div class="row"><button class="btn small ghost" data-prop="no">취소</button><button class="btn small primary" data-prop="ok">이대로 바꾸기</button></div></div>`;
+}
+document.addEventListener('click', e => {
+  const t=e.target.closest('[data-act]'); if(t){ openAct=t.dataset.act; renderAct(); openSheet('sheet-act'); return; }
+  const q=e.target.closest('[data-ask]'); if(q){ const a=state.activities.find(x=>x.id===openAct); const A=ASKS[q.dataset.ask]; showProposal(a, A.run(a), A.label); return; }
+  const p=e.target.closest('[data-prop]'); if(p){
+    const pd=state.pending; const a=state.activities.find(x=>x.id===pd?.a);
+    if(p.dataset.prop==='ok' && a){
+      pd.ch.forEach(c=>a.steps[c.i].date=c.to); a.steps.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0);
+      log('v-ok','승인',a.title,`일정 조정 요청 '${pd.label}': ${pd.ch.length}개 변경`);
+      toast('일정을 바꾸고 캘린더에 반영했어요');
+    } else if(a){ log('v-no','거절',a.title,`일정 조정 제안 '${pd.label}' 취소, 기존 일정 유지`); }
+    state.pending=null; renderAll(); renderAct();
+  }
+});
+document.addEventListener('change', e => {
+  const i=e.target.dataset?.date; if(i===undefined) return;
+  const a=state.activities.find(x=>x.id===openAct); const s=a.steps[i]; const from=s.date; s.date=e.target.value;
+  a.steps.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0);
+  log('v-plan','직접 수정',a.title,`'${s.text}' ${md(from)}에서 ${md(s.date)}로`);
+  renderAll(); renderAct();
+});
+document.addEventListener('submit', e => {
+  if(e.target.id!=='ask-form') return; e.preventDefault();
+  const v=$('#ask-in').value.trim(); if(!v) return;
+  $('#proposal').innerHTML=`<div class="proposal"><b>토뽀에게 보냈어요</b><p style="font-size:13px;color:var(--sub);margin-top:4px">"${v.replace(/[<>&]/g,'')}"<br>에이전트와 연결되면 이 요청으로 일정을 다시 짜서 보여 드려요.</p></div>`;
+  $('#ask-in').value='';
+});
+
+/* ---------- 승인 / 거절 / 확인 요청 ---------- */
+$('#approve').addEventListener('click', () => {
+  state.activities.push({ id:'pd-contest', kind:'공모전', ic:'c', title:'2027 공공데이터 서비스 아이디어 공모전', org:'데이터누리재단', deadline:'2027-01-01',
+    steps:[
+      { date:'2026-12-23', text:'팀원 모으기', done:false },
+      { date:'2026-12-26', text:'활용할 공공데이터 고르기', done:false },
+      { date:'2026-12-29', text:'Figma로 화면 설계 1장', done:false },
+      { date:'2026-12-31', text:'기획서 완성', done:false },
+      { date:'2027-01-01', text:'기획서 제출', done:false, fixed:true }
+    ]});
+  closeSheets();
+  $('#pick-acts').innerHTML='<button class="btn ghost" style="flex:1" data-go="s-diary">캘린더에서 일정 보기</button>';
+  log('v-ok','승인','공공데이터 서비스 아이디어 공모전','진행 중인 활동에 추가, 준비 일정 5개를 캘린더에 넣음, 초안 저장');
+  toast('진행 중인 활동에 추가하고 일정 5개를 캘린더에 넣었어요');
+  renderAll();
+});
 $$('.reasons button').forEach(b => b.addEventListener('click', () => {
   $$('.reasons button').forEach(x=>{x.classList.remove('sel');x.setAttribute('aria-checked','false')});
-  b.classList.add('sel'); b.setAttribute('aria-checked','true');
-  const r=$('#reject'); r.disabled=false; r.style.opacity=1;
+  b.classList.add('sel'); b.setAttribute('aria-checked','true'); $('#reject').disabled=false;
 }));
 $('#reject').addEventListener('click', () => {
-  const why=$('.reasons .sel').textContent;
-  closeSheets();
+  const why=$('.reasons .sel').textContent; closeSheets();
   $('#pick').classList.add('hide');
   $('.bubble p').textContent='공모전은 잠시 쉬고,';
   $('.bubble h2').textContent='오늘은 인턴 2개가 잘 맞아요.';
   log('v-no','거절','공공데이터 서비스 아이디어 공모전','이유: '+why);
   toast('다음 추천에 반영할게요');
 });
-
-/* hold */
 $$('[data-hold]').forEach(b => b.addEventListener('click', () => {
-  const yes=b.dataset.hold==='yes';
+  const yes=b.dataset.hold==='yes'; $('#hold').closest('.sec').remove();
   if(yes){
-    $('#hold').outerHTML='';
-    const li=document.createElement('button'); li.className='item';
-    li.innerHTML='<span class="ic i">인턴</span><span class="tx"><b>AI 서비스 기획 인턴</b><small>모아스튜디오, 서울, 6개월</small></span><span class="dd">D-9</span>';
-    $('#more').prepend(li);
+    state.opps.unshift({ id:'intern-ai', kind:'인턴', ic:'i', title:'AI 서비스 기획 인턴', sub:'모아스튜디오, 서울, 6개월', deadline:'2026-12-30', interest:false });
     log('v-rec','추천','AI 서비스 기획 인턴','졸업 예정일 8월 확인, 자격 충족');
     toast('확인했어요. 추천 목록에 넣었어요');
   } else {
-    $('#hold').outerHTML='';
     log('v-skip','알리지 않음','AI 서비스 기획 인턴','졸업 예정일이 자격 조건과 맞지 않음');
     toast('알겠어요. 이 공고는 넘길게요');
   }
+  renderAll();
 }));
 
-/* skipped toggle */
+/* ---------- 기타 ---------- */
 $('#skip-btn').addEventListener('click', e => {
   const b=e.currentTarget, on=b.getAttribute('aria-expanded')!=='true';
   b.setAttribute('aria-expanded', on); $('#skips').classList.toggle('on', on);
 });
-
-/* toggles, segmented, chips */
 $$('.toggle').forEach(t => t.addEventListener('click', () => t.setAttribute('aria-checked', t.getAttribute('aria-checked')!=='true')));
-$$('.seg').forEach(g => $$('button',g).forEach(b => b.addEventListener('click', () => {
+$$('#s-spec .seg').forEach(g => $$('button',g).forEach(b => b.addEventListener('click', () => {
   $$('button',g).forEach(x=>{x.classList.remove('on');x.setAttribute('aria-checked','false')});
   b.classList.add('on'); b.setAttribute('aria-checked','true');
 })));
-
-/* spec save */
 $('#save-spec').addEventListener('click', () => {
-  log('v-rec','다시 확인','스펙 변경','진행 중인 공고 6개를 다시 확인, 추천 변화 없음');
-  toast('저장했어요. 공고 6개를 다시 확인했어요');
+  log('v-plan','다시 확인','스펙 변경','진행 중인 공고 6개와 준비 일정을 다시 확인, 변화 없음');
+  toast('저장했어요. 공고 6개와 준비 일정을 다시 확인했어요');
 });
-
-/* demo events */
 const banner=(t,s)=>{ $('#incoming-t').textContent=t; $('#incoming-s').textContent=s; $('#incoming').classList.add('on'); };
 $$('[data-demo]').forEach(b => b.addEventListener('click', () => {
-  const k=b.dataset.demo;
-  $('.nav button[data-tab="s-home"]').click();
+  const k=b.dataset.demo; goTab('s-home');
   if(k==='new'){
-    banner('새 공고 1개를 확인했어요','데이터 시각화 챌린지, 잘 맞아서 추천에 넣었어요');
-    const li=document.createElement('button'); li.className='item';
-    li.innerHTML='<span class="ic c">공모</span><span class="tx"><b>대학생 데이터 시각화 챌린지</b><small>온라인, 개인 참가</small></span><span class="dd">D-21</span>';
-    $('#more').prepend(li);
-    log('v-rec','추천','대학생 데이터 시각화 챌린지','데이터 분석 직무 일치, 보유 기술 Python·시각화');
+    banner('새 공고 1개를 확인했어요','데이터 시각화 챌린지가 잘 맞아서 추천에 넣었어요');
+    state.opps.unshift({ id:'viz', kind:'공모', ic:'c', title:'대학생 데이터 시각화 챌린지', sub:'온라인, 개인 참가', deadline:'2027-01-11', interest:false });
+    log('v-rec','추천','대학생 데이터 시각화 챌린지','데이터 분석 직무 일치, 보유 기술 Python·시각화, 진행 중인 활동과 마감 5일 이상 차이');
   } else if(k==='dup'){
     banner('같은 공고가 또 올라왔어요','이미 알려드린 공고라 다시 알리지 않았어요');
     const n=$('#skip-n'), c=parseInt(n.textContent)+1; n.textContent=c+'개'; $('#st-skip').textContent=c;
     log('v-skip','알리지 않음','서비스 기획 체험형 인턴 3기','이미 추천한 공고와 같은 공고 (중복)');
   } else if(k==='deadline'){
-    banner('데이터 분석 인턴이 3일 남았어요','자기소개서 초안은 있고, 제출만 남았어요');
-    log('v-hold','알림','데이터 분석 인턴 (겨울)','마감 3일 전, 남은 할 일: 제출');
+    banner('데이터 분석 인턴 마감이 3일 남았어요','남은 할 일은 포트폴리오 링크 정리와 제출이에요');
+    log('v-hold','알림','데이터 분석 인턴 (겨울)','마감 3일 전, 남은 할 일 2개');
   }
+  renderAll();
 }));
+
+function renderAll(){
+  $$('[data-dday]').forEach(el => el.textContent = dday(el.dataset.dday));
+  $('#home-nudge').innerHTML = nudgeHTML('home');
+  $('#diary-nudge').innerHTML = nudgeHTML('diary');
+  renderMore(); renderCal(); renderMy();
+}
+renderAll();
 </script>
 </body>
 </html>
