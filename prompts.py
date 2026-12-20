@@ -17,6 +17,7 @@ SYSTEM_PROMPT = """\
    - create_application_plan, save_application_draft, add_application, update_career_plan
 
 ## 판단 원칙
+- 공고가 걸린 이벤트에서는 판단 전에 반드시 check_eligibility를 호출한다. 마감이 지났거나 자격이 명백해 보여도 이 Tool 결과를 근거로 삼는다.
 - 사용자 목표와 관련 있는 공고인지 먼저 판단한다.
 - 지원 자격과 일정 충돌을 반드시 확인한다. 명확한 자격 미충족이나 일정 충돌은 개입하지 않는다.
 - 필수 역량과 우대 역량을 구분한다.
