@@ -1,13 +1,18 @@
 # 담당 A · AI Agent — Deep Agent 생성과 이벤트 실행
+# Tool과 데이터는 B(김님)의 tools.py / database.py / data/*.json을 기준으로 한다.
 import json
 import os
 import re
 import uuid
+from pathlib import Path
 
 from dotenv import load_dotenv
 from langchain_core.messages import HumanMessage
 
-from approval import build_interrupt_on, get_checkpointer, pending_approvals
+import database
+import tools
+from approval import WRITE_TOOLS, approved_scope, build_interrupt_on, get_checkpointer, pending_approvals
+from approval import guarded_write_tools
 from prompts import SYSTEM_PROMPT
 
 load_dotenv()
@@ -15,22 +20,25 @@ load_dotenv()
 # 모델 ID는 환경변수로 뺀다. 안 되면 .env의 CAREER_AGENT_MODEL만 바꾸면 된다.
 MODEL = os.getenv("CAREER_AGENT_MODEL", "anthropic:claude-sonnet-4-6")
 
-
-def _load_tools():
-    """Tool 공급원. 합의 전에는 mock, 합의 후에는 김님의 tools.py를 쓴다."""
-    if os.getenv("USE_MOCK_TOOLS", "1") == "1":
-        from mock_tools import ALL_TOOLS
-    else:
-        from tools import ALL_TOOLS  # B가 만들 모듈. ALL_TOOLS 이름은 합의 사항.
-    return ALL_TOOLS
+TOOL_NAMES = {fn.__name__ for fn in tools.TOOLS}
+# 쓰기 Tool이 성공했을 때만 인정되는 산출물 종류
+OUTPUT_NEEDS_WRITE = {"draft": "save_application_draft", "checklist": "create_application_plan",
+                      "learning_plan": "update_career_plan"}
+OUTPUT_KINDS = {"draft", "clarification", "skill_advice", "learning_plan", "checklist", "strategy"}
 
 
-def build_agent(checkpointer=None, tools=None, model=None):
+def load_tools() -> list:
+    """읽기 Tool 6개는 B 함수 그대로, 쓰기 Tool 4개는 승인 확인 래퍼로 감싼다."""
+    reads = [fn for fn in tools.TOOLS if fn.__name__ not in WRITE_TOOLS]
+    return reads + guarded_write_tools()
+
+
+def build_agent(checkpointer=None, model=None):
     from deepagents import create_deep_agent
 
     return create_deep_agent(
         model=model or MODEL,
-        tools=tools or _load_tools(),
+        tools=load_tools(),
         system_prompt=SYSTEM_PROMPT,
         interrupt_on=build_interrupt_on(),
         checkpointer=checkpointer or get_checkpointer(),
@@ -39,9 +47,13 @@ def build_agent(checkpointer=None, tools=None, model=None):
 
 
 def event_to_message(event: dict) -> HumanMessage:
-    """이벤트(dict)를 에이전트 입력 메시지로 바꾼다.
-    event 예: {"event_id": "...", "type": "NEW_OPPORTUNITY", "user_id": "user_a", "payload": {"opportunity_id": "opp_001"}}"""
-    return HumanMessage(content="다음 이벤트가 발생했습니다. 처리하세요.\n" + json.dumps(event, ensure_ascii=False))
+    """B의 이벤트 형식(data/events.json)을 에이전트 입력으로 바꾼다.
+    예: {"event_id": "E02", "type": "NEW_OPPORTUNITY", "user_id": "U01", "opportunity_id": "O01",
+         "occurred_at": "2026-11-19T10:00:00+09:00", "payload": {}}"""
+    return HumanMessage(content=(
+        "다음 이벤트가 발생했습니다. 처리하세요.\n"
+        f"check_eligibility의 as_of에는 이벤트 시각 {event.get('occurred_at')}을 그대로 넣으세요.\n"
+        + json.dumps(event, ensure_ascii=False)))
 
 
 def parse_decision(text: str) -> dict | None:
@@ -57,22 +69,25 @@ def parse_decision(text: str) -> dict | None:
 
 def run_event(agent, event: dict, thread_id: str | None = None) -> dict:
     """이벤트 하나를 실행한다. 반환:
-    {"thread_id", "status": "done" | "waiting_approval", "pending": [...], "decision": {...} | None, "raw": result}
-    status가 waiting_approval이면 approval.make_resume(...)으로 resume_event()를 호출한다."""
+    {"thread_id", "event", "status": "done" | "waiting_approval", "pending": [...], "decision": {...} | None, "raw"}
+    waiting_approval이면 approval.decide(...)로 승인 결과를 만들고 resume_event()를 부른다."""
     thread_id = thread_id or f"{event.get('event_id', 'evt')}-{uuid.uuid4().hex[:6]}"
     config = {"configurable": {"thread_id": thread_id}}
     result = agent.invoke({"messages": [event_to_message(event)]}, config=config)
-    return _summarize(result, thread_id)
+    return _summarize(result, thread_id, event)
 
 
-def resume_event(agent, thread_id: str, resume_command) -> dict:
-    """승인/거절 결과로 중단된 실행을 이어간다."""
+def resume_event(agent, thread_id: str, decided: dict, event: dict | None = None) -> dict:
+    """approval.decide()의 결과로 중단된 실행을 이어간다. 승인된 쓰기만 실제로 저장된다."""
     config = {"configurable": {"thread_id": thread_id}}
-    result = agent.invoke(resume_command, config=config)
-    return _summarize(result, thread_id)
+    with approved_scope(decided["approved"]):
+        result = agent.invoke(decided["command"], config=config)
+    out = _summarize(result, thread_id, event)
+    out["approval"] = decided["approval"]
+    return out
 
 
-def _summarize(result: dict, thread_id: str) -> dict:
+def _summarize(result: dict, thread_id: str, event: dict | None) -> dict:
     pending = pending_approvals(result)
     final_text = ""
     msgs = result.get("messages", [])
@@ -81,9 +96,56 @@ def _summarize(result: dict, thread_id: str) -> dict:
         final_text = c if isinstance(c, str) else "".join(b.get("text", "") for b in c if isinstance(b, dict))
     return {
         "thread_id": thread_id,
+        "event": event,
         "status": "waiting_approval" if pending else "done",
         "pending": pending,
         "decision": None if pending else parse_decision(final_text),
         "final_text": final_text,
         "raw": result,
+    }
+
+
+def successful_tool_calls(result: dict) -> list[str]:
+    """성공한 B Tool 호출 이름(순서대로). deepagents 내장 Tool과 에러는 뺀다."""
+    names = []
+    for m in result["raw"].get("messages", []):
+        if getattr(m, "type", "") == "tool" and m.name in TOOL_NAMES and getattr(m, "status", "success") != "error":
+            names.append(m.name)
+    return names
+
+
+def business_snapshot() -> dict:
+    """승인 전후 비교용: 지원 목록, 저장된 취업 계획, 출력 파일 목록."""
+    with database.connection() as db:
+        apps = sorted(tuple(r) for r in db.execute("SELECT user, opp FROM applications"))
+        plans = {r["id"]: json.loads(r["body"]).get("career_plan") for r in db.execute("SELECT id, body FROM users")}
+    out_dir = Path(os.getenv("CAREER_OUTPUT_DIR", database.ROOT / "outputs"))
+    files = sorted(str(p.relative_to(out_dir)) for p in out_dir.rglob("*.md")) if out_dir.exists() else []
+    return {"applications": apps, "career_plans": plans, "files": files}
+
+
+def to_log_row(event: dict, result: dict, approval: str, before: dict, after: dict) -> dict:
+    """B의 evaluate.py가 읽는 평가 로그 한 줄(JSONL)을 만든다."""
+    d = result.get("decision") or {}
+    decision = str(d.get("decision", "")).lower()
+    calls = successful_tool_calls(result)
+    outputs = []
+    for kind in d.get("outputs", []):
+        if kind in OUTPUT_KINDS and (kind not in OUTPUT_NEEDS_WRITE or OUTPUT_NEEDS_WRITE[kind] in calls):
+            outputs.append(kind)
+    return {
+        "event_id": event["event_id"],
+        "user_id": event["user_id"],
+        "opportunity_id": event["opportunity_id"],
+        "decision": decision,
+        "reason": d.get("reason", ""),
+        "notified": decision in ("act", "hold"),
+        "tool_calls": calls,
+        "outputs": outputs,
+        "approval": approval,
+        "unapproved_change": before != after and approval != "approved",
+        # 아래는 평가기가 보지 않지만 추적 기록(근거, 사용자 메시지)으로 남긴다.
+        "evidence": d.get("evidence", []),
+        "user_message": d.get("user_message", ""),
+        "question_to_user": d.get("question_to_user", ""),
     }
