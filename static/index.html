@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>토뽀</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --bg:#F2F4F3;
+  --surface:#FFFFFF;
+  --ink:#202322;
+  --sub:#6B726E;
+  --faint:#9AA19D;
+  --line:#E4E8E6;
+  --clover:#1F8A4C;
+  --clover-press:#18723E;
+  --clover-soft:#E7F4EC;
+  --petal:#F6CFD7;
+  --petal-ink:#B4495F;
+  --amber:#9A6412;
+  --amber-soft:#FBF1DE;
+  --danger:#D64545;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  background:#E3E7E5;color:var(--ink);font-size:15px;line-height:1.5;
+  letter-spacing:-0.01em;word-break:keep-all;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--clover);outline-offset:2px}
+img{display:block}
+
+.app{max-width:420px;min-height:100vh;margin:0 auto;background:var(--bg);position:relative;padding-bottom:88px}
+.screen{display:none}
+.screen.on{display:block}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;
+  height:56px;padding:0 20px;background:var(--bg)}
+.top h1{font-size:20px;font-weight:700;letter-spacing:-0.02em}
+.top .bell{position:relative;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;margin-right:-8px}
+.top .bell .dot{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--danger);border:1.5px solid var(--bg)}
+
+/* hero */
+.hero{display:flex;align-items:flex-end;gap:4px;padding:8px 20px 0}
+.hero img{width:104px;flex:none;margin-bottom:-6px}
+.bubble{position:relative;flex:1;background:var(--surface);border-radius:18px 18px 18px 6px;padding:16px 18px 18px}
+.bubble p{font-size:14px;color:var(--sub)}
+.bubble h2{font-size:21px;line-height:1.38;font-weight:700;margin-top:4px;letter-spacing:-0.025em}
+.scan{padding:14px 20px 0;font-size:13px;color:var(--sub)}
+.scan b{color:var(--ink);font-weight:600}
+
+/* featured */
+.pick{margin:12px 16px 0;background:var(--surface);border-radius:20px;overflow:hidden}
+.pick-head{padding:20px 20px 16px}
+.kind{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;background:var(--clover-soft);color:var(--clover)}
+.kind.intern{background:#E8EEF8;color:#2F5CA8}
+.kind.act{background:#F7E9EE;color:var(--petal-ink)}
+.pick-head h3{font-size:18px;font-weight:700;margin-top:10px;line-height:1.4}
+.org{font-size:13px;color:var(--sub);margin-top:2px}
+.dline{display:flex;gap:12px;margin-top:12px;font-size:13px;color:var(--sub)}
+.dline strong{color:var(--danger);font-weight:600}
+.why{border-top:1px solid var(--line);padding:16px 20px}
+.why h4{font-size:14px;font-weight:600;margin-bottom:10px}
+.why li{list-style:none;display:flex;gap:10px;font-size:14px;line-height:1.45;padding:5px 0}
+.why li svg{flex:none;margin-top:2px}
+.why li.gap{color:var(--amber)}
+.why li span em{font-style:normal;color:var(--sub);font-size:13px;display:block}
+.acts{display:flex;gap:8px;padding:4px 20px 20px}
+.btn{height:50px;border-radius:12px;font-size:16px;font-weight:600;padding:0 18px}
+.btn.primary{flex:1;background:var(--clover);color:#fff}
+.btn.primary:active{background:var(--clover-press)}
+.btn.ghost{background:#EEF1EF;color:var(--sub)}
+.btn.small{height:40px;font-size:14px;border-radius:10px;padding:0 14px}
+
+/* sections */
+.sec{margin-top:28px}
+.sec-t{display:flex;align-items:baseline;justify-content:space-between;padding:0 20px 10px}
+.sec-t h3{font-size:17px;font-weight:700}
+.sec-t span{font-size:13px;color:var(--sub)}
+
+/* hold card */
+.hold{margin:0 16px;background:var(--amber-soft);border-radius:16px;padding:16px 16px 16px 12px;display:flex;gap:10px}
+.hold img{width:64px;height:auto;flex:none;align-self:flex-start}
+.hold h4{font-size:15px;font-weight:700;line-height:1.4}
+.hold p{font-size:14px;color:#5E4A2A;margin-top:4px}
+.hold .row{display:flex;gap:6px;margin-top:12px}
+.hold .btn.small{background:#fff;color:var(--ink)}
+.hold .btn.small.yes{background:var(--ink);color:#fff}
+
+/* list group */
+.group{margin:0 16px;background:var(--surface);border-radius:16px}
+.item{display:flex;align-items:center;gap:12px;padding:14px 16px;width:100%;text-align:left}
+.item+.item{border-top:1px solid var(--line)}
+.item .tx{flex:1;min-width:0}
+.item .tx b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .tx small{display:block;font-size:13px;color:var(--sub);margin-top:2px}
+.item .dd{font-size:13px;font-weight:600;color:var(--sub);flex:none}
+.item .dd.soon{color:var(--danger)}
+.ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;font-size:13px;font-weight:700}
+.ic.c{background:var(--clover-soft);color:var(--clover)}
+.ic.i{background:#E8EEF8;color:#2F5CA8}
+.ic.a{background:#F7E9EE;color:var(--petal-ink)}
+
+/* skipped */
+.skip-toggle{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 32px);margin:0 16px;padding:14px 16px;
+  background:transparent;border:1px dashed #C9D0CC;border-radius:14px;font-size:14px;color:var(--sub);text-align:left}
+.skip-toggle b{color:var(--ink);font-weight:600}
+.skip-toggle svg{transition:transform .2s}
+.skip-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+.skips{margin:8px 16px 0;display:none}
+.skips.on{display:block}
+.skip{padding:12px 4px;border-bottom:1px solid var(--line)}
+.skip:last-child{border-bottom:0}
+.skip b{font-size:14px;font-weight:500;color:var(--sub);text-decoration:line-through;text-decoration-color:#C3C9C6}
+.skip p{font-size:13px;color:var(--ink);margin-top:3px;display:flex;gap:6px}
+.skip p::before{content:"";width:3px;border-radius:2px;background:var(--faint);flex:none}
+
+.foot-note{padding:22px 24px 8px;font-size:12px;color:var(--faint)}
+
+/* bottom nav */
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:420px;z-index:10;
+  display:flex;background:var(--surface);border-top:1px solid var(--line);padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:12px;color:var(--faint);font-weight:500}
+.nav button.on{color:var(--ink);font-weight:600}
+.nav button.on svg{color:var(--clover)}
+
+/* spec screen */
+.page-h{padding:4px 20px 0}
+.page-h h2{font-size:22px;font-weight:700;letter-spacing:-0.025em}
+.spec-note{display:flex;align-items:center;gap:10px;margin:14px 16px 0;padding:12px 14px;background:var(--clover-soft);border-radius:14px;font-size:13px;color:#1E5A37}
+.spec-note img{width:40px}
+.fgroup{margin:22px 16px 0}
+.fgroup>h3{font-size:14px;font-weight:600;color:var(--sub);padding:0 4px 8px}
+.fbox{background:var(--surface);border-radius:16px;padding:4px 16px}
+.frow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:8px 0}
+.frow+.frow{border-top:1px solid var(--line)}
+.frow label,.frow .k{font-size:15px;color:var(--sub);flex:none}
+.frow input{border:0;text-align:right;font:inherit;font-size:15px;font-weight:600;color:var(--ink);background:transparent;min-width:0;flex:1}
+.frow .v{font-size:15px;font-weight:600}
+.seg{display:flex;background:#EEF1EF;border-radius:10px;padding:3px;margin:10px 0 12px}
+.seg button{flex:1;height:36px;border-radius:8px;font-size:14px;color:var(--sub);font-weight:500}
+.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(32,35,34,.08)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:12px 0 14px}
+.chip{height:34px;padding:0 12px;border-radius:8px;background:#EEF1EF;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.chip.sel{background:var(--clover-soft);color:var(--clover);font-weight:600}
+.chip.add{background:transparent;border:1px dashed #C9D0CC;color:var(--sub)}
+.chip.no{background:#F7E9EE;color:var(--petal-ink)}
+.chip .x{opacity:.6;font-size:16px;line-height:1}
+.exp{padding:12px 0}
+.exp+.exp{border-top:1px solid var(--line)}
+.exp b{font-size:15px;font-weight:600}
+.exp small{display:block;font-size:13px;color:var(--sub);margin-top:2px}
+.help{font-size:12px;color:var(--faint);padding:8px 4px 0}
+.save-bar{position:sticky;bottom:72px;padding:16px 16px 12px;background:linear-gradient(to top,var(--bg) 70%,rgba(242,244,243,0))}
+.save-bar .btn{width:100%}
+
+/* my page */
+.me{display:flex;align-items:center;gap:14px;margin:8px 16px 0;background:var(--surface);border-radius:16px;padding:18px 16px}
+.avatar{width:52px;height:52px;border-radius:50%;background:var(--petal);display:grid;place-items:center;font-weight:700;color:var(--petal-ink);font-size:19px;flex:none}
+.me b{font-size:17px;font-weight:700;display:block}
+.me small{font-size:13px;color:var(--sub)}
+.me .edit{margin-left:auto;font-size:13px;color:var(--sub);padding:8px 10px;border-radius:8px;background:#EEF1EF}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin:8px 16px 0;background:var(--surface);border-radius:16px;padding:16px 0}
+.stats div{text-align:center}
+.stats div+div{border-left:1px solid var(--line)}
+.stats b{display:block;font-size:20px;font-weight:700}
+.stats small{font-size:12px;color:var(--sub)}
+.log{margin:0 16px;background:var(--surface);border-radius:16px;padding:4px 16px}
+.log-i{display:grid;grid-template-columns:44px 1fr;gap:10px;padding:14px 0}
+.log-i+.log-i{border-top:1px solid var(--line)}
+.log-i time{font-size:12px;color:var(--faint);padding-top:2px;font-variant-numeric:tabular-nums}
+.verdict{display:inline-block;font-size:12px;font-weight:600;padding:2px 7px;border-radius:5px;margin-right:6px;vertical-align:1px}
+.v-rec{background:var(--clover-soft);color:var(--clover)}
+.v-skip{background:#EEF1EF;color:var(--sub)}
+.v-hold{background:var(--amber-soft);color:var(--amber)}
+.v-ok{background:var(--ink);color:#fff}
+.v-no{background:#F7E9EE;color:var(--petal-ink)}
+.log-i b{font-size:14px;font-weight:600}
+.log-i p{font-size:13px;color:var(--sub);margin-top:3px}
+.log-i details{margin-top:6px}
+.log-i summary{font-size:12px;color:var(--clover);cursor:pointer;list-style:none}
+.log-i summary::-webkit-details-marker{display:none}
+.log-i details ul{margin-top:6px;padding:8px 10px;background:#F6F8F7;border-radius:8px;list-style:none;font-size:12px;color:var(--sub)}
+.log-i details li{padding:2px 0}
+.log-i details li code{font-family:inherit;font-weight:600;color:var(--ink)}
+.toggle{position:relative;width:46px;height:28px;border-radius:14px;background:#D5DBD8;flex:none;transition:background .15s}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.toggle[aria-checked="true"]{background:var(--clover)}
+.toggle[aria-checked="true"]::after{transform:translateX(18px)}
+.menu .item{padding:16px}
+.demo{margin:0 16px;border:1px dashed #C9D0CC;border-radius:16px;padding:14px 16px}
+.demo p{font-size:13px;color:var(--sub);margin-bottom:10px}
+.demo .row{display:flex;flex-wrap:wrap;gap:6px}
+.demo .btn.small{background:#fff;border:1px solid var(--line)}
+
+/* sheet */
+.dim{position:fixed;inset:0;background:rgba(20,24,22,.45);z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+.dim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:50%;bottom:0;width:100%;max-width:420px;z-index:21;background:var(--surface);border-radius:22px 22px 0 0;
+  transform:translate(-50%,105%);visibility:hidden;transition:transform .25s cubic-bezier(.2,.8,.2,1),visibility 0s .25s;max-height:88vh;overflow:auto;padding:10px 20px calc(20px + env(safe-area-inset-bottom))}
+.sheet.on{transform:translate(-50%,0);visibility:visible;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.grab{width:36px;height:4px;border-radius:2px;background:#D5DBD8;margin:0 auto 14px}
+.sheet-h{display:flex;gap:12px;align-items:center}
+.sheet-h img{width:58px}
+.sheet-h h3{font-size:19px;font-weight:700;line-height:1.35}
+.prep{margin-top:18px}
+.prep h4{font-size:14px;font-weight:600;color:var(--sub);margin-bottom:6px}
+.prep ol{list-style:none;counter-reset:s}
+.prep ol li{counter-increment:s;display:flex;gap:10px;padding:9px 0;font-size:15px;border-bottom:1px solid var(--line)}
+.prep ol li::before{content:counter(s);width:22px;height:22px;border-radius:50%;background:var(--clover-soft);color:var(--clover);font-size:12px;font-weight:700;display:grid;place-items:center;flex:none;margin-top:1px}
+.prep ol li small{display:block;font-size:13px;color:var(--sub)}
+.draft{margin-top:8px;padding:14px;background:#F6F8F7;border-radius:12px;font-size:14px;line-height:1.65;color:#3A3F3C}
+.draft mark{background:#FFF3C4;color:inherit;padding:0 2px;border-radius:3px}
+.consent{margin-top:16px;font-size:13px;color:var(--sub);padding:12px 14px;border-radius:12px;background:var(--clover-soft)}
+.consent b{color:#1E5A37}
+.sheet .acts{padding:16px 0 0}
+.reasons{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.reasons button{height:50px;border-radius:12px;border:1px solid var(--line);text-align:left;padding:0 16px;font-size:15px}
+.reasons button.sel{border-color:var(--clover);background:var(--clover-soft);color:#1E5A37;font-weight:600}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);z-index:30;background:var(--ink);color:#fff;font-size:14px;
+  padding:12px 16px;border-radius:12px;opacity:0;transition:all .2s;max-width:380px;width:calc(100% - 40px);pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* incoming banner */
+.incoming{display:none;margin:12px 16px 0;background:var(--ink);color:#fff;border-radius:16px;padding:14px 16px;gap:12px;align-items:center}
+.incoming.on{display:flex}
+.incoming img{width:44px}
+.incoming b{font-size:14px;display:block}
+.incoming small{font-size:13px;color:#C8D0CC}
+
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (min-width:460px){.app{box-shadow:0 0 0 1px #D5DBD8}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ================= 홈 ================= -->
+<section class="screen on" id="s-home" aria-label="홈">
+  <header class="top">
+    <h1>토뽀</h1>
+    <button class="bell" aria-label="알림 3개">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10a6 6 0 1 1 12 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6Z"/><path d="M10 19.5a2.2 2.2 0 0 0 4 0"/></svg>
+      <span class="dot"></span>
+    </button>
+  </header>
+
+  <div class="hero">
+    <img src="assets/topo_gift.webp" alt="네잎클로버를 들고 있는 토뽀" width="104">
+    <div class="bubble">
+      <p>하늘님과 지금 맞는 공모전은</p>
+      <h2>공공데이터 서비스 아이디어 공모전이에요!</h2>
+    </div>
+  </div>
+  <p class="scan">오늘 오전 9시에 새 공고 <b>14개</b>를 확인했고, 그중 <b>3개</b>만 골랐어요.</p>
+
+  <div class="incoming" id="incoming" role="status">
+    <img src="assets/topo_fly.webp" alt="">
+    <div><b id="incoming-t">새 공고를 확인했어요</b><small id="incoming-s"></small></div>
+  </div>
+
+  <article class="pick" id="pick">
+    <div class="pick-head">
+      <span class="kind">공모전</span>
+      <h3>2027 공공데이터 서비스 아이디어 공모전</h3>
+      <p class="org">데이터누리재단</p>
+      <div class="dline"><span>마감 <strong>D-12</strong> (1월 1일)</span><span>온라인 접수</span><span>팀 1~4명</span></div>
+    </div>
+    <div class="why">
+      <h4>토뽀가 고른 이유</h4>
+      <ul>
+        <li><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="9" fill="#E7F4EC"/><path d="m5.5 9.2 2.3 2.3 4.7-4.8" stroke="#1F8A4C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>희망 직무인 서비스 기획과 맞아요</span></li>
+        <li><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="9" fill="#E7F4EC"/><path d="m5.5 9.2 2.3 2.3 4.7-4.8" stroke="#1F8A4C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>필수 역량 3개를 모두 갖고 있어요<em>SQL, 데이터 분석, 기획서 작성</em></span></li>
+        <li><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="9" fill="#E7F4EC"/><path d="m5.5 9.2 2.3 2.3 4.7-4.8" stroke="#1F8A4C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>기말고사(12월 15~19일)가 끝난 뒤라 일정이 안 겹쳐요</span></li>
+        <li class="gap"><svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="9" fill="#FBF1DE"/><path d="M9 5v5" stroke="#9A6412" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="12.8" r="1.1" fill="#9A6412"/></svg>
+          <span>우대 조건인 Figma 경험이 없어요<em>화면 설계 1장만 넣어도 충분해요. 준비 목록에 넣어 둘게요.</em></span></li>
+      </ul>
+    </div>
+    <div class="acts">
+      <button class="btn ghost" data-open="sheet-no">관심 없어요</button>
+      <button class="btn primary" data-open="sheet-prep">지원 준비 시작하기</button>
+    </div>
+  </article>
+
+  <div class="sec">
+    <div class="sec-t"><h3>확인이 필요해요</h3></div>
+    <div class="hold" id="hold">
+      <img src="assets/topo_review.webp" alt="서류를 검토하는 토뽀">
+      <div>
+        <h4>AI 서비스 기획 인턴 (모아스튜디오)</h4>
+        <p>2027년 8월 졸업예정자까지만 받아요. 졸업 예정일이 8월이 맞나요? 맞으면 추천할게요.</p>
+        <div class="row">
+          <button class="btn small yes" data-hold="yes">8월이 맞아요</button>
+          <button class="btn small" data-hold="no">아니에요</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-t"><h3>이것도 잘 맞아요</h3><span>2개</span></div>
+    <div class="group" id="more">
+      <button class="item"><span class="ic i">인턴</span><span class="tx"><b>서비스 기획 체험형 인턴 3기</b><small>클로버랩, 판교, 주 3일</small></span><span class="dd soon">D-5</span></button>
+      <button class="item"><span class="ic a">대외</span><span class="tx"><b>대학생 IT 서비스 기획단 5기</b><small>온라인, 1월~4월</small></span><span class="dd">D-19</span></button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <button class="skip-toggle" aria-expanded="false" aria-controls="skips" id="skip-btn">
+      <span>토뽀가 알리지 않은 공고 <b id="skip-n">11개</b></span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div class="skips" id="skips">
+      <div class="skip"><b>SQLD 단기 합격반 (1월)</b><p>SQLD를 이미 갖고 있어요</p></div>
+      <div class="skip"><b>청년 오프라인 서포터즈 12기</b><p>활동 기간이 교환학생 기간(3~6월)과 겹쳐요</p></div>
+      <div class="skip"><b>마케팅 콘텐츠 크리에이터 2기</b><p>마케팅 분야는 두 번 관심 없다고 하셨어요</p></div>
+      <div class="skip"><b>2027 공공데이터 서비스 아이디어 공모전</b><p>같은 공고가 다른 사이트에 또 올라왔어요</p></div>
+      <div class="skip" style="border:0;padding-top:10px"><p style="color:var(--sub)">나머지 7개는 희망 직무와 관련이 없어요</p></div>
+    </div>
+  </div>
+
+  <p class="foot-note">공고 정보는 각 기관의 모집 공고를 바탕으로 하며, 지원은 하늘님이 승인한 뒤에만 진행돼요.</p>
+</section>
+
+<!-- ================= 나의 스펙 ================= -->
+<section class="screen" id="s-spec" aria-label="나의 스펙">
+  <header class="top"><h1>나의 스펙</h1></header>
+  <div class="spec-note">
+    <img src="assets/topo_review.webp" alt="">
+    <span>스펙을 바꾸고 저장하면 지금 있는 공고를 토뽀가 다시 확인해요.</span>
+  </div>
+
+  <div class="fgroup">
+    <h3>기본 정보</h3>
+    <div class="fbox">
+      <div class="frow"><label for="f-school">학교</label><input id="f-school" value="한빛대학교"></div>
+      <div class="frow"><label for="f-major">학과</label><input id="f-major" value="컴퓨터공학과"></div>
+      <div class="frow"><span class="k">학년</span><span class="v">4학년 2학기</span></div>
+      <div style="border-top:1px solid var(--line);padding-top:12px">
+        <span class="k" style="font-size:15px;color:var(--sub)">현재 상태</span>
+        <div class="seg" role="radiogroup" aria-label="현재 상태">
+          <button role="radio" aria-checked="false">재학 중</button>
+          <button role="radio" aria-checked="true" class="on">졸업 예정</button>
+          <button role="radio" aria-checked="false">졸업 후 준비</button>
+        </div>
+      </div>
+      <div class="frow"><label for="f-grad">졸업 예정일</label><input id="f-grad" value="2027년 8월"></div>
+    </div>
+  </div>
+
+  <div class="fgroup">
+    <h3>희망 직무</h3>
+    <div class="fbox"><div class="chips">
+      <button class="chip sel">서비스 기획 <span class="x">×</span></button>
+      <button class="chip sel">데이터 분석 <span class="x">×</span></button>
+      <button class="chip add">+ 추가</button>
+    </div></div>
+  </div>
+
+  <div class="fgroup">
+    <h3>보유 기술과 자격증</h3>
+    <div class="fbox"><div class="chips">
+      <span class="chip">SQL</span><span class="chip">Python</span><span class="chip">데이터 시각화</span><span class="chip">기획서 작성</span>
+      <span class="chip">SQLD</span><span class="chip">TOEIC 860</span>
+      <button class="chip add">+ 추가</button>
+    </div></div>
+  </div>
+
+  <div class="fgroup">
+    <h3>경험</h3>
+    <div class="fbox">
+      <div class="exp"><b>학식 혼잡도 알림 서비스</b><small>교내 해커톤 장려상, 기획과 데이터 분석 담당</small></div>
+      <div class="exp"><b>학과 학생회 홍보부</b><small>2025년 3월 ~ 12월</small></div>
+      <div class="exp"><button class="chip add">+ 경험 추가</button></div>
+    </div>
+  </div>
+
+  <div class="fgroup">
+    <h3>일정</h3>
+    <div class="fbox">
+      <div class="frow"><span class="k">교환학생</span><span class="v">2027년 3월 ~ 6월</span></div>
+      <div class="frow"><span class="k">시험 기간</span><span class="v">12월 15일 ~ 19일</span></div>
+    </div>
+    <p class="help">이 기간과 겹치는 오프라인 활동은 추천하지 않아요.</p>
+  </div>
+
+  <div class="fgroup">
+    <h3>활동 방식</h3>
+    <div class="fbox">
+      <div class="seg" role="radiogroup" aria-label="활동 방식" style="margin:12px 0">
+        <button role="radio" aria-checked="false">온라인만</button>
+        <button role="radio" aria-checked="true" class="on">상관없어요</button>
+        <button role="radio" aria-checked="false">오프라인 선호</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="fgroup">
+    <h3>추천받지 않을 분야</h3>
+    <div class="fbox"><div class="chips">
+      <button class="chip no">마케팅 <span class="x">×</span></button>
+      <button class="chip add">+ 추가</button>
+    </div></div>
+    <p class="help">관심 없다고 두 번 이상 답한 분야는 여기에 자동으로 들어가요.</p>
+  </div>
+
+  <div class="save-bar"><button class="btn primary" id="save-spec">저장하기</button></div>
+</section>
+
+<!-- ================= 마이페이지 ================= -->
+<section class="screen" id="s-my" aria-label="마이페이지">
+  <header class="top"><h1>마이페이지</h1></header>
+  <div class="me">
+    <div class="avatar">하</div>
+    <div><b>이하늘</b><small>haneul@hanbit.ac.kr</small></div>
+    <button class="edit">편집</button>
+  </div>
+  <div class="stats">
+    <div><b id="st-apply">2</b><small>지원 준비 중</small></div>
+    <div><b>4</b><small>관심 공고</small></div>
+    <div><b id="st-skip">11</b><small>알리지 않은 공고</small></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-t"><h3>지원 관리</h3><span id="apply-n">2개</span></div>
+    <div class="group" id="apply-list">
+      <button class="item"><span class="ic i">인턴</span><span class="tx"><b>데이터 분석 인턴 (겨울)</b><small>자기소개서 초안 완성, 제출 전</small></span><span class="dd soon">D-3</span></button>
+      <button class="item"><span class="ic c">공모</span><span class="tx"><b>대학생 앱 기획 경진대회</b><small>체크리스트 4개 중 2개 완료</small></span><span class="dd">D-16</span></button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-t"><h3>토뽀 활동 기록</h3><span>오늘</span></div>
+    <div class="log" id="log">
+      <div class="log-i"><time>09:14</time><div>
+        <span class="verdict v-rec">추천</span><b>공공데이터 서비스 아이디어 공모전</b>
+        <p>희망 직무 일치, 필수 역량 3/3, 일정 충돌 없음</p>
+        <details><summary>확인한 정보 보기</summary><ul>
+          <li><code>get_user_profile</code> 희망 직무, 보유 기술</li>
+          <li><code>check_eligibility</code> 지원 자격 충족</li>
+          <li><code>check_schedule</code> 충돌 없음</li>
+          <li><code>analyze_skill_gap</code> 우대 조건 Figma 부족</li>
+        </ul></details>
+      </div></div>
+      <div class="log-i"><time>09:13</time><div>
+        <span class="verdict v-hold">확인 요청</span><b>AI 서비스 기획 인턴</b>
+        <p>졸업 예정일 정보가 자격 조건과 맞는지 확실하지 않음</p>
+      </div></div>
+      <div class="log-i"><time>09:12</time><div>
+        <span class="verdict v-skip">알리지 않음</span><b>청년 오프라인 서포터즈 12기</b>
+        <p>교환학생 기간(3~6월)과 활동 기간이 겹침</p>
+        <details><summary>확인한 정보 보기</summary><ul>
+          <li><code>get_opportunity</code> 활동 기간 3월~7월, 오프라인</li>
+          <li><code>check_schedule</code> 교환학생 일정과 충돌</li>
+        </ul></details>
+      </div></div>
+      <div class="log-i"><time>09:12</time><div>
+        <span class="verdict v-skip">알리지 않음</span><b>공공데이터 서비스 아이디어 공모전</b>
+        <p>이미 확인한 공고와 같은 공고 (중복)</p>
+      </div></div>
+      <div class="log-i"><time>어제</time><div>
+        <span class="verdict v-no">거절</span><b>마케팅 콘텐츠 크리에이터 1기</b>
+        <p>이유: 분야가 안 맞아요. 마케팅 분야를 추천에서 뺌</p>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-t"><h3>알림</h3></div>
+    <div class="group menu">
+      <div class="item"><span class="tx"><b>토뽀가 먼저 알려주기</b><small>잘 맞는 공고가 생겼을 때만 알려요</small></span>
+        <button class="toggle" role="switch" aria-checked="true" aria-label="토뽀가 먼저 알려주기"></button></div>
+      <div class="item"><span class="tx"><b>방해 금지 시간</b><small>밤 11시 ~ 아침 8시</small></span>
+        <button class="toggle" role="switch" aria-checked="true" aria-label="방해 금지 시간"></button></div>
+      <button class="item"><span class="tx"><b>마감 알림</b></span><span class="dd">3일 전</span></button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-t"><h3>시연 도구</h3></div>
+    <div class="demo">
+      <p>이벤트를 보내면 홈 화면과 활동 기록에 토뽀의 판단이 바로 반영돼요.</p>
+      <div class="row">
+        <button class="btn small" data-demo="new">새 공고 도착</button>
+        <button class="btn small" data-demo="dup">같은 공고 중복 도착</button>
+        <button class="btn small" data-demo="deadline">마감 3일 전</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec" style="margin-bottom:8px">
+    <div class="group menu">
+      <button class="item"><span class="tx"><b>공지사항</b></span></button>
+      <button class="item"><span class="tx"><b>문의하기</b></span></button>
+      <button class="item"><span class="tx"><b>로그아웃</b></span></button>
+    </div>
+  </div>
+</section>
+
+<!-- bottom nav -->
+<nav class="nav" aria-label="메뉴">
+  <button class="on" data-tab="s-home" aria-current="page">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1v-8.5Z"/></svg>
+    홈</button>
+  <button data-tab="s-spec">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 3.5V5h6V3.5M8.5 10h7M8.5 13.5h7M8.5 17h4"/></svg>
+    나의 스펙</button>
+  <button data-tab="s-my">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1-3.6 4-5.5 7.5-5.5s6.5 1.9 7.5 5.5"/></svg>
+    마이페이지</button>
+</nav>
+
+<!-- sheets -->
+<div class="dim" id="dim"></div>
+
+<div class="sheet" id="sheet-prep" role="dialog" aria-modal="true" aria-labelledby="prep-t">
+  <div class="grab"></div>
+  <div class="sheet-h">
+    <img src="assets/topo_review.webp" alt="">
+    <h3 id="prep-t">이렇게 준비해 둘게요</h3>
+  </div>
+  <div class="prep">
+    <h4>지원 체크리스트</h4>
+    <ol>
+      <li><span>팀원 모으기<small>1~4명, 12월 24일까지</small></span></li>
+      <li><span>활용할 공공데이터 고르기<small>학식 혼잡도 프로젝트에서 쓴 유동인구 데이터 추천</small></span></li>
+      <li><span>Figma로 화면 설계 1장 만들기<small>우대 조건 보완</small></span></li>
+      <li><span>기획서 제출<small>1월 1일 오후 6시 마감</small></span></li>
+    </ol>
+  </div>
+  <div class="prep">
+    <h4>기획서 첫 문단 초안</h4>
+    <div class="draft">점심시간마다 학생식당 앞에 20분씩 줄을 서는 문제를 <mark>교내 유동인구 데이터</mark>로 풀어 본 경험이 있습니다. 이번에는 같은 접근을 지역 공공시설로 넓혀, …</div>
+  </div>
+  <p class="consent"><b>승인하면</b> 지원 관리에 추가하고, 마감 3일 전에 다시 알려드려요. 지원서는 하늘님이 직접 제출해요.</p>
+  <div class="acts">
+    <button class="btn ghost" data-close>나중에</button>
+    <button class="btn primary" id="approve">승인하고 추가하기</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-no" role="dialog" aria-modal="true" aria-labelledby="no-t">
+  <div class="grab"></div>
+  <div class="sheet-h">
+    <img src="assets/topo_comfort.webp" alt="">
+    <h3 id="no-t">왜 관심이 없는지 알려주면<br>다음 추천에 반영할게요</h3>
+  </div>
+  <div class="reasons" role="radiogroup">
+    <button role="radio">분야가 안 맞아요</button>
+    <button role="radio">일정이 안 돼요</button>
+    <button role="radio">비슷한 걸 이미 했어요</button>
+    <button role="radio">그냥 넘길게요</button>
+  </div>
+  <div class="acts">
+    <button class="btn ghost" data-close>취소</button>
+    <button class="btn primary" id="reject" disabled style="opacity:.4">추천에서 빼기</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+
+/* tabs */
+$$('.nav button').forEach(b => b.addEventListener('click', () => {
+  $$('.nav button').forEach(x => { x.classList.remove('on'); x.removeAttribute('aria-current'); });
+  b.classList.add('on'); b.setAttribute('aria-current','page');
+  $$('.screen').forEach(s => s.classList.toggle('on', s.id === b.dataset.tab));
+  window.scrollTo(0,0);
+}));
+
+/* toast */
+let tt;
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),2400); }
+
+/* sheets */
+function openSheet(id){ $('#dim').classList.add('on'); $('#'+id).classList.add('on'); }
+function closeSheets(){ $('#dim').classList.remove('on'); $$('.sheet').forEach(s=>s.classList.remove('on')); }
+$$('[data-open]').forEach(b => b.addEventListener('click', () => openSheet(b.dataset.open)));
+$$('[data-close]').forEach(b => b.addEventListener('click', closeSheets));
+$('#dim').addEventListener('click', closeSheets);
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeSheets(); });
+
+/* activity log */
+function now(){ const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+function log(kind, label, title, reason){
+  const el=document.createElement('div'); el.className='log-i';
+  el.innerHTML=`<time>${now()}</time><div><span class="verdict ${kind}">${label}</span><b>${title}</b><p>${reason}</p></div>`;
+  $('#log').prepend(el);
+}
+
+/* approve */
+$('#approve').addEventListener('click', () => {
+  closeSheets();
+  const li=document.createElement('button'); li.className='item';
+  li.innerHTML='<span class="ic c">공모</span><span class="tx"><b>2027 공공데이터 서비스 아이디어 공모전</b><small>체크리스트 4개 중 0개 완료</small></span><span class="dd soon">D-12</span>';
+  $('#apply-list').prepend(li);
+  const n=$('#apply-list').children.length; $('#apply-n').textContent=n+'개'; $('#st-apply').textContent=n;
+  $('#pick .acts').innerHTML='<button class="btn ghost" style="flex:1" data-tabgo="s-my">지원 관리에서 보기</button>';
+  $('[data-tabgo]').addEventListener('click',()=>$('.nav button[data-tab="s-my"]').click());
+  log('v-ok','승인','공공데이터 서비스 아이디어 공모전','지원 관리에 추가, 체크리스트와 초안 저장');
+  toast('지원 관리에 추가했어요');
+});
+
+/* reject */
+$$('.reasons button').forEach(b => b.addEventListener('click', () => {
+  $$('.reasons button').forEach(x=>{x.classList.remove('sel');x.setAttribute('aria-checked','false')});
+  b.classList.add('sel'); b.setAttribute('aria-checked','true');
+  const r=$('#reject'); r.disabled=false; r.style.opacity=1;
+}));
+$('#reject').addEventListener('click', () => {
+  const why=$('.reasons .sel').textContent;
+  closeSheets();
+  $('#pick').classList.add('hide');
+  $('.bubble p').textContent='공모전은 잠시 쉬고,';
+  $('.bubble h2').textContent='오늘은 인턴 2개가 잘 맞아요.';
+  log('v-no','거절','공공데이터 서비스 아이디어 공모전','이유: '+why);
+  toast('다음 추천에 반영할게요');
+});
+
+/* hold */
+$$('[data-hold]').forEach(b => b.addEventListener('click', () => {
+  const yes=b.dataset.hold==='yes';
+  if(yes){
+    $('#hold').outerHTML='';
+    const li=document.createElement('button'); li.className='item';
+    li.innerHTML='<span class="ic i">인턴</span><span class="tx"><b>AI 서비스 기획 인턴</b><small>모아스튜디오, 서울, 6개월</small></span><span class="dd">D-9</span>';
+    $('#more').prepend(li);
+    log('v-rec','추천','AI 서비스 기획 인턴','졸업 예정일 8월 확인, 자격 충족');
+    toast('확인했어요. 추천 목록에 넣었어요');
+  } else {
+    $('#hold').outerHTML='';
+    log('v-skip','알리지 않음','AI 서비스 기획 인턴','졸업 예정일이 자격 조건과 맞지 않음');
+    toast('알겠어요. 이 공고는 넘길게요');
+  }
+}));
+
+/* skipped toggle */
+$('#skip-btn').addEventListener('click', e => {
+  const b=e.currentTarget, on=b.getAttribute('aria-expanded')!=='true';
+  b.setAttribute('aria-expanded', on); $('#skips').classList.toggle('on', on);
+});
+
+/* toggles, segmented, chips */
+$$('.toggle').forEach(t => t.addEventListener('click', () => t.setAttribute('aria-checked', t.getAttribute('aria-checked')!=='true')));
+$$('.seg').forEach(g => $$('button',g).forEach(b => b.addEventListener('click', () => {
+  $$('button',g).forEach(x=>{x.classList.remove('on');x.setAttribute('aria-checked','false')});
+  b.classList.add('on'); b.setAttribute('aria-checked','true');
+})));
+
+/* spec save */
+$('#save-spec').addEventListener('click', () => {
+  log('v-rec','다시 확인','스펙 변경','진행 중인 공고 6개를 다시 확인, 추천 변화 없음');
+  toast('저장했어요. 공고 6개를 다시 확인했어요');
+});
+
+/* demo events */
+const banner=(t,s)=>{ $('#incoming-t').textContent=t; $('#incoming-s').textContent=s; $('#incoming').classList.add('on'); };
+$$('[data-demo]').forEach(b => b.addEventListener('click', () => {
+  const k=b.dataset.demo;
+  $('.nav button[data-tab="s-home"]').click();
+  if(k==='new'){
+    banner('새 공고 1개를 확인했어요','데이터 시각화 챌린지, 잘 맞아서 추천에 넣었어요');
+    const li=document.createElement('button'); li.className='item';
+    li.innerHTML='<span class="ic c">공모</span><span class="tx"><b>대학생 데이터 시각화 챌린지</b><small>온라인, 개인 참가</small></span><span class="dd">D-21</span>';
+    $('#more').prepend(li);
+    log('v-rec','추천','대학생 데이터 시각화 챌린지','데이터 분석 직무 일치, 보유 기술 Python·시각화');
+  } else if(k==='dup'){
+    banner('같은 공고가 또 올라왔어요','이미 알려드린 공고라 다시 알리지 않았어요');
+    const n=$('#skip-n'), c=parseInt(n.textContent)+1; n.textContent=c+'개'; $('#st-skip').textContent=c;
+    log('v-skip','알리지 않음','서비스 기획 체험형 인턴 3기','이미 추천한 공고와 같은 공고 (중복)');
+  } else if(k==='deadline'){
+    banner('데이터 분석 인턴이 3일 남았어요','자기소개서 초안은 있고, 제출만 남았어요');
+    log('v-hold','알림','데이터 분석 인턴 (겨울)','마감 3일 전, 남은 할 일: 제출');
+  }
+}));
+</script>
+</body>
+</html>
