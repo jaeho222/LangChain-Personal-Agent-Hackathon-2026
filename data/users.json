@@ -1,1 +1,100 @@
-[]
+[
+  {
+    "user_id": "U01",
+    "name": "가상 지원자 민서",
+    "goals": [
+      "AI 연구",
+      "데이터 분석"
+    ],
+    "skills": [
+      "Python",
+      "PyTorch",
+      "강화학습 구현",
+      "SQL"
+    ],
+    "certificates": [
+      "SQLD"
+    ],
+    "projects": [
+      "실내 이동 로봇의 강화학습 정책을 Python과 PyTorch로 구현했다."
+    ],
+    "unavailable": [],
+    "watchlist": [
+      "O01"
+    ],
+    "facts": {
+      "year": 3,
+      "graduation_date": "2028-02-20",
+      "school": "중앙대학교",
+      "enrollment": "재학",
+      "winter_commitment": true,
+      "full_time": true,
+      "jeonbuk_target": true,
+      "marketing_year": false
+    },
+    "fictional": true
+  },
+  {
+    "user_id": "U02",
+    "name": "가상 지원자 지후",
+    "goals": [
+      "AI 연구"
+    ],
+    "skills": [
+      "Python"
+    ],
+    "certificates": [],
+    "projects": [
+      "Python으로 동작 분류 실험과 데이터 전처리를 수행했다."
+    ],
+    "unavailable": [
+      {
+        "start": "2026-12-28",
+        "end": "2027-03-05",
+        "reason": "해외 교환학생 일정"
+      }
+    ],
+    "watchlist": [],
+    "facts": {
+      "year": 2,
+      "graduation_date": "2029-02-20",
+      "school": "중앙대학교",
+      "enrollment": "재학",
+      "winter_commitment": true,
+      "full_time": true,
+      "jeonbuk_target": true,
+      "marketing_year": false
+    },
+    "fictional": true
+  },
+  {
+    "user_id": "U03",
+    "name": "가상 지원자 유진",
+    "goals": [
+      "AI 연구",
+      "QA"
+    ],
+    "skills": [
+      "Python",
+      "QA",
+      "커뮤니케이션"
+    ],
+    "certificates": [],
+    "projects": [
+      "Python 테스트 자동화 프로젝트에서 테스트 케이스를 작성했다."
+    ],
+    "unavailable": [],
+    "watchlist": [],
+    "facts": {
+      "year": null,
+      "graduation_date": "2028-02-20",
+      "school": "중앙대학교",
+      "enrollment": "재학",
+      "winter_commitment": true,
+      "full_time": true,
+      "jeonbuk_target": true,
+      "marketing_year": false
+    },
+    "fictional": true
+  }
+]
