@@ -87,6 +87,64 @@ def update_user_facts(user_id, changes):
         db.execute("UPDATE users SET body=? WHERE id=?", (encode(user), user_id))
 
 
+PROFILE_FIELDS = ("goals", "skills", "certificates", "unavailable", "facts")
+
+
+def _text_list(field, value):
+    if not isinstance(value, list) or not all(isinstance(v, str) and v.strip() for v in value):
+        raise ValueError(f"{field} must be a list of nonempty text")
+    return [v.strip() for v in value]
+
+
+def _unavailable(value):
+    """None은 '일정 미상'(check_schedule이 unknown으로 다룸). 목록이면 하루 단위 불가 구간."""
+    if value is None:
+        return None
+    if not isinstance(value, list):
+        raise ValueError("unavailable must be a list or None")
+    blocks = []
+    for block in value:
+        if not isinstance(block, dict) or set(block) != {"start", "end", "reason"}:
+            raise ValueError("unavailable items need exactly start, end, reason")
+        start, end = _iso_day(block["start"]), _iso_day(block["end"])
+        if start > end:
+            raise ValueError(f"unavailable start after end: {start} > {end}")
+        if not isinstance(block["reason"], str) or not block["reason"].strip():
+            raise ValueError("unavailable reason must be nonempty text")
+        blocks.append({"start": start, "end": end, "reason": block["reason"].strip()})
+    return blocks
+
+
+def update_user_profile(user_id, changes):
+    """Trusted profile editor for the whole spec (Tool 아님). Like update_user_facts, the user edits it directly.
+    goals/skills/certificates/unavailable are replaced; facts are merged and a None value removes that fact.
+    Everything is validated first, so a bad field changes nothing. Returns the updated profile."""
+    if not isinstance(changes, dict) or not changes:
+        raise ValueError("changes must be a nonempty object")
+    unknown = set(changes) - set(PROFILE_FIELDS)
+    if unknown:
+        raise ValueError(f"Unknown profile fields: {sorted(unknown)}")
+    clean = {}
+    for field in ("goals", "skills", "certificates"):
+        if field in changes:
+            clean[field] = _text_list(field, changes[field])
+    if "unavailable" in changes:
+        clean["unavailable"] = _unavailable(changes["unavailable"])
+    if "facts" in changes and not isinstance(changes["facts"], dict):
+        raise ValueError("facts must be an object")
+    with connection() as db:
+        db.execute("BEGIN IMMEDIATE")
+        user = fetch(db, "users", user_id)
+        user.update(clean)
+        for key, value in changes.get("facts", {}).items():
+            if value is None:
+                user["facts"].pop(key, None)
+            else:
+                user["facts"][key] = value
+        db.execute("UPDATE users SET body=? WHERE id=?", (encode(user), user_id))
+        return user
+
+
 def record_outcome(event_id, user_id, opportunity_id, decision, reason=None):
     """C records one final decision, including an explicit recommendation dismissal.
     Optional reason (e.g. why the user declined) is kept in outcome_reasons, not in outcomes."""
@@ -131,6 +189,8 @@ def propose(event_id, user_id, opportunity_id, tool, content=None):
 
 
 def _iso_day(value):
+    if not isinstance(value, str):
+        raise ValueError(f"잘못된 날짜: {value!r}")
     try:
         return date.fromisoformat(value).isoformat()
     except ValueError:
