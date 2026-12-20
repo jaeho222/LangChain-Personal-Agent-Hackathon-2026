@@ -57,6 +57,9 @@ def init_db():
           user TEXT REFERENCES users NOT NULL, opp TEXT REFERENCES opportunities NOT NULL,
           step_date TEXT NOT NULL, text TEXT NOT NULL,
           done INTEGER NOT NULL DEFAULT 0, fixed INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS outcome_reasons(
+          event TEXT, user TEXT REFERENCES users, opp TEXT REFERENCES opportunities,
+          reason TEXT NOT NULL, PRIMARY KEY(event,user,opp));
         """)
         for table, key in [("users", "user_id"), ("opportunities", "opportunity_id")]:
             rows = json.loads((ROOT / "data" / (table + ".json")).read_text(encoding="utf-8"))
@@ -84,16 +87,25 @@ def update_user_facts(user_id, changes):
         db.execute("UPDATE users SET body=? WHERE id=?", (encode(user), user_id))
 
 
-def record_outcome(event_id, user_id, opportunity_id, decision):
-    """C records one final decision, including an explicit recommendation dismissal."""
+def record_outcome(event_id, user_id, opportunity_id, decision, reason=None):
+    """C records one final decision, including an explicit recommendation dismissal.
+    Optional reason (e.g. why the user declined) is kept in outcome_reasons, not in outcomes."""
     if decision not in {"act", "silent", "hold", "declined"}:
         raise ValueError("Unknown decision")
+    if reason is not None and (not isinstance(reason, str) or not reason.strip()):
+        raise ValueError("reason must be nonempty text")
     key = (event_id, user_id, opportunity_id)
     with connection() as db:
         db.execute("INSERT OR IGNORE INTO outcomes VALUES (?,?,?,?)", (*key, decision))
         saved = db.execute("SELECT decision FROM outcomes WHERE event=? AND user=? AND opp=?", key).fetchone()[0]
         if saved != decision:
             raise ValueError("Final outcome already recorded")
+        if reason is not None:
+            db.execute("INSERT OR IGNORE INTO outcome_reasons VALUES (?,?,?,?)", (*key, reason.strip()))
+            saved = db.execute("SELECT reason FROM outcome_reasons WHERE event=? AND user=? AND opp=?",
+                               key).fetchone()[0]
+            if saved != reason.strip():
+                raise ValueError("Outcome reason already recorded")
 
 
 def propose(event_id, user_id, opportunity_id, tool, content=None):

@@ -133,14 +133,31 @@ def analyze_skill_gap(user_id: str, opportunity_id: str) -> dict:
 
 
 def get_application_history(user_id: str, opportunity_id: str) -> dict:
-    """Return this user's decisions, application status, and review history for this posting."""
+    """Return this user's decisions, application status, and review history for this posting,
+    plus the user's declines of other postings with their reason and field (goal),
+    and how many distinct postings the user declined per field."""
     key = (user_id, opportunity_id)
     with store.connection() as db:
         outcomes = db.execute("SELECT event,decision FROM outcomes WHERE user=? AND opp=? ORDER BY rowid", key)
         reviews = db.execute("SELECT event,tool,state FROM requests WHERE user=? AND opp=? ORDER BY rowid", key)
         applied = db.execute("SELECT 1 FROM applications WHERE user=? AND opp=?", key).fetchone()
-        return {"in_application_list": applied is not None, "decisions": [dict(r) for r in outcomes],
-                "reviews": [dict(r) for r in reviews]}
+        result = {"in_application_list": applied is not None, "decisions": [dict(r) for r in outcomes],
+                  "reviews": [dict(r) for r in reviews]}
+        declines = db.execute(
+            "SELECT o.event, o.opp, r.reason, p.body FROM outcomes o "
+            "JOIN opportunities p ON p.id = o.opp "
+            "LEFT JOIN outcome_reasons r ON r.event = o.event AND r.user = o.user AND r.opp = o.opp "
+            "WHERE o.user=? AND o.decision='declined' ORDER BY o.rowid", (user_id,)).fetchall()
+    elsewhere, by_goal = [], {}
+    for row in declines:
+        goal = json.loads(row["body"]).get("goal")
+        by_goal.setdefault(goal, set()).add(row["opp"])
+        if row["opp"] != opportunity_id:
+            elsewhere.append({"event": row["event"], "opportunity_id": row["opp"], "goal": goal,
+                              "reason": row["reason"]})
+    result["declined_elsewhere"] = elsewhere
+    result["declined_goal_counts"] = {g: len(opps) for g, opps in by_goal.items() if g is not None}
+    return result
 
 
 def _export(tool, request_id, content):
