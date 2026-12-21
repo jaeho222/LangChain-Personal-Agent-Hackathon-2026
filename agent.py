@@ -1,9 +1,13 @@
 # 담당 A · AI Agent — Deep Agent 생성과 이벤트 실행
 # Tool과 데이터는 B(김님)의 tools.py / database.py / data/*.json을 기준으로 한다.
 import json
+import logging
 import os
 import re
+import threading
 import uuid
+import warnings
+from contextlib import nullcontext
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -25,6 +29,103 @@ TOOL_NAMES = {fn.__name__ for fn in tools.TOOLS}
 OUTPUT_NEEDS_WRITE = {"draft": "save_application_draft", "checklist": "create_application_plan",
                       "learning_plan": "update_career_plan"}
 OUTPUT_KINDS = {"draft", "clarification", "skill_advice", "learning_plan", "checklist", "strategy"}
+
+log = logging.getLogger(__name__)
+
+# LangSmith trace URL 모음: thread_id -> [URL, ...] (대기 실행과 재개 실행이 같은 thread에 쌓인다)
+TRACE_URLS: dict[str, list[str]] = {}
+TRACE_URL_WAIT = 5.0  # trace URL을 찾을 때 실행을 붙잡아 두는 최대 시간(초)
+
+
+# ---- LangSmith trace ----
+# 켜고 끄기는 .env의 LANGSMITH_TRACING=true / LANGSMITH_API_KEY / LANGSMITH_PROJECT로만 한다.
+# LangChain이 이 환경변수를 직접 읽어 trace를 보내므로 여기서는 클라이언트를 따로 설정하지 않는다.
+# LangSmith 쪽 오류(네트워크 등)는 경고 로그만 남기고 에이전트 실행에는 영향을 주지 않는다.
+
+def tracing_enabled() -> bool:
+    """LANGSMITH_TRACING=true이고 LANGSMITH_API_KEY가 있을 때만 켜진 것으로 본다."""
+    return os.getenv("LANGSMITH_TRACING", "").strip().lower() == "true" and bool(os.getenv("LANGSMITH_API_KEY"))
+
+
+def _tracing_scope():
+    """invoke를 감쌀 컨텍스트. 켜져 있으면 최상위 run을 모으는 collect_runs,
+    LANGSMITH_TRACING=true인데 키가 없으면 trace를 아예 끄는 컨텍스트(전송 실패 경고 방지),
+    그 밖에는 아무것도 하지 않는다."""
+    try:
+        if tracing_enabled():
+            from langchain_core.tracers.context import collect_runs
+            return collect_runs()
+        if os.getenv("LANGSMITH_TRACING", "").strip().lower() == "true":
+            from langsmith.run_helpers import tracing_context
+            return tracing_context(enabled=False)
+    except Exception as e:  # LangSmith 문제로 실행이 막히면 안 된다
+        log.warning("LangSmith trace 준비 실패, trace 없이 실행: %s", e)
+    return nullcontext()
+
+
+def _lookup_trace_url(run, thread_id: str) -> None:
+    try:
+        from langchain_core.tracers.langchain import get_client, wait_for_all_tracers
+        from langsmith.utils import get_tracer_project
+
+        wait_for_all_tracers()  # run이 서버에 올라간 뒤에 URL을 찾는다
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # get_run_url 폐기 예고(2027-02) 경고
+            url = get_client().get_run_url(run=run, project_name=get_tracer_project())
+        TRACE_URLS.setdefault(thread_id, []).append(url)
+    except Exception as e:
+        log.warning("LangSmith trace URL을 만들지 못함(실행 결과는 그대로): %s", e)
+
+
+def _record_trace_url(collector, thread_id: str) -> None:
+    """collect_runs가 모은 최상위 run의 LangSmith URL을 TRACE_URLS[thread_id]에 붙인다.
+    LangSmith가 느리거나 죽어 있어도 실행이 멈추지 않게 별도 스레드에서 찾고 최대 TRACE_URL_WAIT초만 기다린다.
+    늦게 찾으면 나중에 TRACE_URLS에 붙는다(그 전에 만든 로그 줄에는 빠진다)."""
+    runs = getattr(collector, "traced_runs", None)
+    if not runs:
+        return
+    try:
+        worker = threading.Thread(target=_lookup_trace_url, args=(runs[0], thread_id), daemon=True)
+        worker.start()
+        worker.join(TRACE_URL_WAIT)
+    except Exception as e:
+        log.warning("LangSmith trace URL을 만들지 못함(실행 결과는 그대로): %s", e)
+
+
+def _run_config(event: dict | None, thread_id: str, run_name: str) -> dict:
+    """LangSmith에 보일 이름·메타데이터·태그. thread_id가 있어야 Threads 탭에서 대기→재개가 한 묶음으로 보인다."""
+    event = event or {}
+    return {
+        "configurable": {"thread_id": thread_id},
+        "run_name": run_name,
+        "metadata": {
+            "event_id": event.get("event_id"),
+            "user_id": event.get("user_id"),
+            "opportunity_id": event.get("opportunity_id"),
+            "type": event.get("type"),
+            "thread_id": thread_id,
+        },
+        "tags": ["topo"] + ([event["type"]] if event.get("type") else []),
+    }
+
+
+def _invoke(agent, payload, config: dict) -> dict:
+    """agent.invoke를 부르고, trace가 켜져 있으면 trace URL을 모은다."""
+    scope = _tracing_scope()
+    try:
+        collector = scope.__enter__()
+    except Exception as e:
+        log.warning("LangSmith trace 시작 실패, trace 없이 실행: %s", e)
+        scope, collector = nullcontext(), None
+    try:
+        result = agent.invoke(payload, config=config)
+    finally:
+        try:
+            scope.__exit__(None, None, None)
+        except Exception as e:
+            log.warning("LangSmith trace 정리 실패: %s", e)
+    _record_trace_url(collector, config["configurable"]["thread_id"])
+    return result
 
 
 def load_tools() -> list:
@@ -72,16 +173,16 @@ def run_event(agent, event: dict, thread_id: str | None = None) -> dict:
     {"thread_id", "event", "status": "done" | "waiting_approval", "pending": [...], "decision": {...} | None, "raw"}
     waiting_approval이면 approval.decide(...)로 승인 결과를 만들고 resume_event()를 부른다."""
     thread_id = thread_id or f"{event.get('event_id', 'evt')}-{uuid.uuid4().hex[:6]}"
-    config = {"configurable": {"thread_id": thread_id}}
-    result = agent.invoke({"messages": [event_to_message(event)]}, config=config)
+    config = _run_config(event, thread_id, str(event.get("event_id", "evt")))
+    result = _invoke(agent, {"messages": [event_to_message(event)]}, config)
     return _summarize(result, thread_id, event)
 
 
 def resume_event(agent, thread_id: str, decided: dict, event: dict | None = None) -> dict:
     """approval.decide()의 결과로 중단된 실행을 이어간다. 승인된 쓰기만 실제로 저장된다."""
-    config = {"configurable": {"thread_id": thread_id}}
+    config = _run_config(event, thread_id, f"{(event or {}).get('event_id', 'evt')}-resume")
     with approved_scope(decided["approved"]):
-        result = agent.invoke(decided["command"], config=config)
+        result = _invoke(agent, decided["command"], config)
     out = _summarize(result, thread_id, event)
     out["approval"] = decided["approval"]
     return out
@@ -150,4 +251,6 @@ def to_log_row(event: dict, result: dict, approval: str, before: dict, after: di
         "evidence": d.get("evidence", []),
         "user_message": d.get("user_message", ""),
         "question_to_user": d.get("question_to_user", ""),
+        # LangSmith trace 링크(대기 실행 + 재개 실행). trace가 꺼져 있으면 빈 리스트.
+        "trace_urls": list(TRACE_URLS.get(result.get("thread_id"), [])),
     }
