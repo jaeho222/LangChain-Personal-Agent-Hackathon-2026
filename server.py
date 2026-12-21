@@ -206,6 +206,11 @@ def _clean(view: dict) -> dict:
     return json.loads(json.dumps(view, ensure_ascii=False, default=str))
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return FileResponse(ROOT / "static" / "assets" / "favicon.ico")
+
+
 @app.get("/")
 def index():
     return FileResponse(ROOT / "static" / "index.html")
