@@ -142,3 +142,18 @@ def test_packet_inbox_judges_in_background(client):
     assert st["E01"]["status"] == "done" and st["E01"]["view"]["log"]["decision"] == "silent"
     assert st["E02"]["status"] == "waiting_approval"
     assert c.get("/api/state", params={"user": "U01"}).json()["pending"][0]["event"]["event_id"] == "E02"
+
+
+def test_decide_only_once(client):
+    server, c = client
+    _use(server, [
+        _tc("save_application_draft", {"user_id": "U01", "opportunity_id": "O01", "content": "# 초안"}, 1),
+        _final("ACT", "잘 맞아요", ["draft"]),
+    ])
+    out = c.post("/api/run", json={"event_id": "E02"}).json()
+    ok = c.post("/api/decide", json={"thread_id": out["thread_id"], "choices": [{"type": "approve"}]})
+    again = c.post("/api/decide", json={"thread_id": out["thread_id"], "choices": [{"type": "approve"}]})
+    assert ok.status_code == 200 and again.status_code == 400
+    assert len(c.get("/api/logs").json()) == 1
+    s = c.get("/api/state", params={"user": "U01"}).json()
+    assert s["active"][0]["opportunity"]["opportunity_id"] == "O01" and "save_application_draft" in s["active"][0]["tools"]

@@ -94,6 +94,10 @@ def state(user: str):
             raise HTTPException(404, "없는 사용자")
         applied = [r["opp"] for r in db.execute("SELECT opp FROM applications WHERE user=?", (user,))]
         plan_opps = [r["opp"] for r in db.execute("SELECT DISTINCT opp FROM plan_steps WHERE user=?", (user,))]
+        # 사용자가 승인해서 실제로 저장된 작업이 있는 공고 (초안·계획·지원 목록 등)
+        done_work = {}
+        for r in db.execute("SELECT opp, tool FROM requests WHERE user=? AND state IN ('approved','done') ORDER BY rowid", (user,)):
+            done_work.setdefault(r["opp"], []).append(r["tool"])
         plans = [{"opportunity": _opp_card(opps[o]), "steps": database.plan_steps(db, user, o)} for o in plan_opps]
         outcomes = [dict(r) for r in db.execute(
             "SELECT o.event, o.opp, o.decision, r.reason FROM outcomes o LEFT JOIN outcome_reasons r "
@@ -104,7 +108,8 @@ def state(user: str):
     # 러비가 추천은 했지만 사용자가 아직 답하지 않은 것 (승인 대기). 화면은 추천 카드로 먼저 보여 준다.
     pending = [_clean(s["view"]) for s in RUNNER.sessions.values()
                if s["event"]["user_id"] == user and not s.get("done") and s.get("pending") and s.get("view")]
-    return {"profile": profile, "pending": pending, "applications": [_opp_card(opps[o]) for o in applied],
+    active = [{"opportunity": _opp_card(opps[o]), "tools": t} for o, t in done_work.items() if o in opps]
+    return {"profile": profile, "pending": pending, "active": active, "applications": [_opp_card(opps[o]) for o in applied],
             "watchlist": [_opp_card(opps[o]) for o in profile.get("watchlist", []) if o in opps],
             "plans": plans, "outcomes": outcomes, "logs": logs, "as_of": as_of}
 

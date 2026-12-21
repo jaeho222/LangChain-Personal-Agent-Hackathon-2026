@@ -885,7 +885,7 @@ function log(kind, label, title, reason){
 function eventsOn(k){
   const out=[];
   state.activities.forEach(a => {
-    a.steps.forEach((s,i) => { if(s.date===k) out.push({ type: s.fixed?'t-dl':'t-step', text:s.text, sub:a.title, act:a.id, idx:i, done:s.done, fixed:s.fixed }); });
+    a.steps.forEach((s,i) => { if(s.date===k) out.push({ type: s.fixed?'t-dl':'t-step', text:s.text, sub:a.title, act:a.id, idx:i, done:s.done, fixed:s.fixed, virt:s.virt }); });
   });
   state.opps.filter(o=>o.interest && o.deadline===k).forEach(o => out.push({ type:'t-int', text:o.title+' 마감', sub:'관심 공고, '+o.sub }));
   state.exams.filter(x=>x.date===k).forEach(x => out.push({ type:'t-exam', text:x.text, sub:x.sub }));
@@ -987,7 +987,7 @@ function renderDay(){
     <div class="ev ${e.done?'done':''}">
       <span class="bar ${e.type}"></span>
       <span class="tx"><b>${e.text}</b><small>${e.sub}</small></span>
-      ${e.act && !e.fixed ? `<button class="chk" role="checkbox" aria-checked="${e.done}" aria-label="${e.text} 완료" data-chk="${e.act}:${e.idx}">
+      ${e.act && !e.fixed && !e.virt ? `<button class="chk" role="checkbox" aria-checked="${e.done}" aria-label="${e.text} 완료" data-chk="${e.act}:${e.idx}">
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="m3 7.2 2.6 2.6L11 4.4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`
         : `<span class="tag">${e.type==='t-exam'?'시험':e.type==='t-int'?'관심':'마감'}</span>`}
     </div>`).join('');
@@ -1064,8 +1064,8 @@ function renderAct(){
     <ul class="steps">${a.steps.map((s,i)=>{
       const late=!s.done&&!s.fixed&&s.date<todayKey;
       return `<li class="${s.done?'done':''} ${s.fixed?'fixed':''} ${late?'late':''}">
-        ${s.fixed?'<span class="chk" style="border-style:dashed" aria-hidden="true"></span>':`<button class="chk" role="checkbox" aria-checked="${s.done}" aria-label="${s.text} 완료" data-chk="${a.id}:${i}"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="m3 7.2 2.6 2.6L11 4.4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`}
-        <span class="tx">${s.text}${late?'<small>예정일이 지났어요</small>':s.fixed?'<small>공고 마감일이라 바꿀 수 없어요</small>':''}</span>
+        ${s.virt&&s.done?'<span class="chk" aria-hidden="true" style="background:var(--clover-soft);border-color:var(--clover-soft)"></span>':s.fixed?'<span class="chk" style="border-style:dashed" aria-hidden="true"></span>':`<button class="chk" role="checkbox" aria-checked="${s.done}" aria-label="${s.text} 완료" data-chk="${a.id}:${i}"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="m3 7.2 2.6 2.6L11 4.4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`}
+        <span class="tx">${s.text}${late?'<small>예정일이 지났어요</small>':s.virt&&s.done?'<small>승인해서 저장해 둔 것</small>':s.fixed?'<small>공고 마감일이라 바꿀 수 없어요</small>':''}</span>
         <input type="date" value="${s.date}" ${s.fixed?'disabled':''} data-date="${i}" aria-label="${s.text} 날짜"></li>`; }).join('')}</ul></div>
     <div class="ask">
       <h4>러비에게 일정 조정 부탁하기</h4>
@@ -1077,6 +1077,10 @@ function renderAct(){
   if(LIVE){
     $$('#sheet-act input[type=date]').forEach(i=>i.disabled=true);
     const late=a.steps.some(s=>!s.done&&!s.fixed&&s.date<todayKey);
+    if(!a.steps.some(s=>!s.virt)){
+      $('#sheet-act .ask').innerHTML = `<h4>준비 일정</h4><p class="s">아직 날짜별 준비 일정이 없어요. 마감이 다가오면 러비가 남은 할 일을 날짜별로 정리해서 먼저 제안해요.</p>`;
+      return;
+    }
     $('#sheet-act .ask').innerHTML = `<h4>러비에게 일정 조정 부탁하기</h4>
       <p class="s">${late?'밀린 단계가 있어요. ':''}러비가 제출일을 지키는 선에서 새 날짜를 제안하고, 승인하면 캘린더에 반영돼요.</p>
       <div class="row" style="margin-top:12px"><button class="btn small primary" style="flex:1" data-live-overdue="${a.id}">조정안 받기</button></div>
@@ -1229,6 +1233,17 @@ async function loadState(){
     title: p.opportunity.title, org: p.opportunity.organization,
     deadline: (p.opportunity.deadline || p.steps.find(s => s.fixed)?.date || p.steps[p.steps.length-1].date).slice(0,10),
     steps: p.steps.map(s => ({ ...s })) }));
+  // 준비 일정은 없지만 승인해서 저장한 작업(초안 등)이 있는 공고도 진행 중인 활동으로
+  (LS.active || []).forEach(x => {
+    const o = x.opportunity; if(!o.deadline) return;
+    const a = state.activities.find(y => y.id === o.opportunity_id);
+    const doneSteps = [...new Set(x.tools)].filter(t => t !== 'reschedule_plan' && t !== 'create_application_plan')
+      .map(t => ({ step_id:null, date:todayKey, text:TOOL_DONE[t] || t, done:true, fixed:false, virt:true }));
+    if(a){ a.steps = [...doneSteps, ...a.steps].sort((p, q) => p.date < q.date ? -1 : p.date > q.date ? 1 : 0); return; }
+    state.activities.push({ id:o.opportunity_id, kind:o.kind, ic:kindIc(o.kind), title:o.title, org:o.organization,
+      deadline:o.deadline.slice(0,10),
+      steps:[...doneSteps, { step_id:null, date:o.deadline.slice(0,10), text:'지원서 제출 (마감)', done:false, fixed:true, virt:true }] });
+  });
   const planned = new Set(state.activities.map(a => a.id)), seen = new Set();
   state.opps = [...LS.applications, ...LS.watchlist]
     .filter(o => o.deadline && !planned.has(o.opportunity_id) && !seen.has(o.opportunity_id) && seen.add(o.opportunity_id))
@@ -1276,6 +1291,7 @@ function renderLive(){
 }
 
 /* 추천은 했지만 아직 답하지 않은 것: 카드 → [지원 준비 시작하기] → 승인 창 */
+const TOOL_DONE = { save_application_draft:'자기소개서 초안 준비', create_application_plan:'준비 일정 저장', update_career_plan:'학습 계획 저장', add_application:'지원 목록에 추가', reschedule_plan:'준비 일정 조정' };
 const ACT_LABEL = { save_application_draft:'지원 준비 시작하기', create_application_plan:'준비 일정 받기',
   update_career_plan:'학습 계획 받기', add_application:'지원 목록에 담기', reschedule_plan:'조정안 보기' };
 const PEND_DEFAULT = { save_application_draft:'지원 자격과 일정을 확인했어요. 지원 준비를 시작하면 러비가 써 둔 자기소개서 초안부터 보여 드릴게요.',
@@ -1295,8 +1311,9 @@ function pendingCard(r){
     <div class="fc-h"><span class="verdict v-rec">추천</span><span class="verdict v-plan">${EV_KO[ev.type] || '이벤트'}</span><small>${r.event.event_id} ${mdTime(ev.occurred_at)}</small></div>
     <h3>${esc(o.title || r.event.opportunity_id)}</h3><p class="org">${esc(o.organization || '')}${o.deadline ? `, 마감 ${esc(o.deadline.slice(5,10).replace('-','/'))}` : ''}</p>
     <p class="msg">${esc(lines || PEND_DEFAULT[first] || '')}</p>
-    <div class="row"><button class="btn small ghost" data-live-pass="${r.thread_id}">관심 없어요</button>
-      <button class="btn small primary" data-live-open="${r.thread_id}">${ACT_LABEL[first] || '확인하기'}</button></div>
+    ${DECIDING.has(r.thread_id) ? '<div class="row"><button class="btn small primary" disabled style="opacity:.6;flex:1">처리 중…</button></div>'
+      : `<div class="row"><button class="btn small ghost" data-live-pass="${r.thread_id}">관심 없어요</button>
+      <button class="btn small primary" data-live-open="${r.thread_id}">${ACT_LABEL[first] || '확인하기'}</button></div>`}
   </article>`;
 }
 
@@ -1434,6 +1451,7 @@ async function afterRun(r){
   toast(r.log?.approval === 'approved' ? '승인한 내용을 저장했어요' : r.log?.approval === 'rejected' ? '아무것도 저장하지 않았어요' : '반영했어요');
 }
 function showApproval(r){
+  if(DECIDING.has(r.thread_id)){ toast('처리 중이에요. 잠시만 기다려 주세요'); return; }
   LIVEPEND = r;
   const o = OPPS[r.event.opportunity_id] || {};
   const note = (r.final_text || '').replace(/```json[\s\S]*?```/g, '').trim();
@@ -1448,17 +1466,21 @@ function showApproval(r){
     <div class="acts"><button class="btn ghost" data-live-dec="reject">거절</button><button class="btn primary" data-live-dec="approve">승인하기</button></div>`;
   openSheet('sheet-live');
 }
+const DECIDING = new Set();   // 처리 중인 승인 요청 (thread_id)
 async function liveDecide(kind){
-  const r = LIVEPEND; if(!r) return;
+  const r = LIVEPEND; if(!r || DECIDING.has(r.thread_id)) return;
+  DECIDING.add(r.thread_id);
+  $$('[data-live-dec]').forEach(b => { b.disabled = true; b.style.opacity = .6; });
+  const clicked = $(`[data-live-dec="${kind}"]`); if(clicked) clicked.textContent = '처리 중…';
   const choices = r.pending.map((p, i) => {
     if(kind === 'reject') return { type:'reject', message:'사용자가 거절했어요' };
     const ta = $(`[data-ap="${i}"]`);
     return ta && ta.value !== p.args.content ? { type:'edit', args:{ content: ta.value } } : { type:'approve' };
   });
-  closeSheets(); busy(true, kind === 'reject' ? '거절을 반영하고 있어요' : '승인한 내용을 저장하고 있어요');
+  closeSheets(); renderLive(); busy(true, kind === 'reject' ? '거절을 반영하고 있어요' : '승인한 내용을 저장하고 있어요');
   try { await afterRun(await api('/api/decide', { thread_id: r.thread_id, choices })); }
-  catch(e){ toast(e.message); }
-  finally { busy(false); LIVEPEND = null; }
+  catch(e){ toast(e.message); await loadState(); }
+  finally { busy(false); LIVEPEND = null; DECIDING.delete(r.thread_id); renderLive(); }
 }
 function overdueEvent(oppId){
   return { event: { type:'PLAN_OVERDUE', user_id:CUR, opportunity_id:oppId, occurred_at: todayKey + 'T09:00:00+09:00', payload:{} } };
@@ -1482,13 +1504,14 @@ async function liveDecline(){
   closeSheets();
   try {
     if(liveCtx.pend){
-      const v = liveCtx.pend; busy(true, '거절을 반영하고 있어요');
+      const v = liveCtx.pend; if(DECIDING.has(v.thread_id)){ liveCtx = { ...liveCtx, pend:null }; return; }
+      DECIDING.add(v.thread_id); renderLive(); busy(true, '거절을 반영하고 있어요');
       await api('/api/decide', { thread_id:v.thread_id, choices:v.pending.map(() => ({ type:'reject', message:'관심 없어요: ' + why })) });
     }
     await api('/api/decline', { event_id:liveCtx.event_id, user:CUR, opp:liveCtx.opp, reason:why });
     toast('다음 추천에 반영할게요'); await loadState();
   } catch(e){ toast(e.message); }
-  finally { busy(false); liveCtx = null; }
+  finally { busy(false); if(liveCtx?.pend) DECIDING.delete(liveCtx.pend.thread_id); liveCtx = null; renderLive(); }
 }
 
 document.addEventListener('click', async e => {
@@ -1541,7 +1564,7 @@ function notiItems(){
     { ic:'i', t:"'경쟁 서비스 조사' 일정이 밀렸어요", s:'대학생 앱 기획 경진대회', time:'09:10', go:() => goTab('s-diary') } ];
   const items = (LS.pending || []).map(v => { const o = OPPS[v.event.opportunity_id] || {};
     return { ic:kindIc(o.kind), t:o.title, s:`답을 기다리고 있어요: ${ACT_LABEL[v.pending[0]?.name] || '확인하기'}`, time:mdTime((evOf(v.event.event_id) || v.event).occurred_at), go:() => showApproval(v), isNew:true }; });
-  [...LS.logs].reverse().filter(r => r.decision === 'act' || r.decision === 'hold').forEach(r => { const o = OPPS[r.opportunity_id] || {};
+  Object.values(Object.fromEntries(LS.logs.map(r => [r.event_id, r]))).reverse().filter(r => r.decision === 'act' || r.decision === 'hold').forEach(r => { const o = OPPS[r.opportunity_id] || {};
     items.push({ ic:kindIc(o.kind), t:o.title || r.opportunity_id, s:r.decision === 'hold' ? (r.question_to_user || r.reason) : (r.user_message || r.reason),
                  time:mdTime(evOf(r.event_id)?.occurred_at), go:() => goTab('s-home') }); });
   return items;
