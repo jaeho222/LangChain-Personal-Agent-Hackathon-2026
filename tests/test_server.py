@@ -168,3 +168,27 @@ def test_scoring_log_stays_clean_for_evaluate(client):
     scoring = [json.loads(l)["event_id"] for l in logger.log_path().read_text(encoding="utf-8").splitlines()]
     assert scoring == ["E01"]
     assert [r["event_id"] for r in logger.read()] == ["E01", "D01", "L-abc123"]
+
+
+def test_inbox_error_is_kept_and_event_can_be_resent(client, monkeypatch):
+    import time
+    server, c = client
+    _use(server, [_final("SILENT")])
+    calls = {"n": 0}
+    real = server.RUNNER.start
+
+    def flaky(ev):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("boom")      # 일시적 오류가 아니면 바로 실패로 표시
+        return real(ev)
+    monkeypatch.setattr(server.RUNNER, "start", flaky)
+    c.post("/api/events", json={"event_id": "E01"})
+    for _ in range(100):
+        items = c.get("/api/inbox").json()
+        if items and items[-1]["status"] not in ("queued", "running"):
+            break
+        time.sleep(0.05)
+    assert items[-1]["status"] == "error" and "boom" in items[-1]["error"]
+    # 실패한 이벤트는 기록에 없으니 다시 보낼 수 있다
+    assert c.post("/api/events", json={"event_id": "E01"}).status_code == 202
