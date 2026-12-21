@@ -120,3 +120,25 @@ def test_screen_made_event_and_profile(client):
     assert c.post("/api/run", json={"event": {**ev, "occurred_at": "2026-12-21T09:00:00"}}).status_code == 400
     p = c.post("/api/profile", json={"user": "U03", "changes": {"facts": {"year": 3}}}).json()
     assert p["facts"]["year"] == 3
+
+
+def test_packet_inbox_judges_in_background(client):
+    import time
+    server, c = client
+    _use(server, [
+        _final("SILENT"),
+        _tc("save_application_draft", {"user_id": "U01", "opportunity_id": "O01", "content": "# 초안"}, 1),
+        _final("ACT", "잘 맞아요", ["draft"]),
+    ])
+    assert c.post("/api/events", json={"event_id": "E01"}).status_code == 202
+    assert c.post("/api/events", json={"event_id": "E02"}).status_code == 202
+    assert c.post("/api/events", json={"event_id": "E02"}).status_code == 409   # 처리 중인 같은 이벤트
+    for _ in range(100):
+        items = c.get("/api/inbox").json()
+        if all(i["status"] not in ("queued", "running") for i in items):
+            break
+        time.sleep(0.05)
+    st = {i["event"]["event_id"]: i for i in items}
+    assert st["E01"]["status"] == "done" and st["E01"]["view"]["log"]["decision"] == "silent"
+    assert st["E02"]["status"] == "waiting_approval"
+    assert c.get("/api/state", params={"user": "U01"}).json()["pending"][0]["event"]["event_id"] == "E02"

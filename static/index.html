@@ -421,6 +421,7 @@ img{display:block}
   <p class="scan mock-only">오늘 오전 9시에 새 공고 <b>14개</b>를 확인했고, 그중 <b>3개</b>만 골랐어요.</p>
 
   <div id="home-nudge"></div>
+  <p class="scan hide" id="live-working" role="status"></p>
 
   <div class="incoming" id="incoming" role="status">
     <img src="assets/topo_fly.webp" alt="">
@@ -1330,7 +1331,7 @@ function logItem(r){
 
 function renderLiveTools(){
   const evs = LIVE.events;
-  $('#live-tools').innerHTML = `<p>사용자를 고르고 이벤트를 보내면 러비(Deep Agent)가 실제로 판단해요. 채점용 E01~E12는 순서대로 보내는 걸 추천해요.</p>
+  $('#live-tools').innerHTML = `<p>공고 패킷을 보내면 러비(Deep Agent)가 혼자 판단하고, 잘 맞을 때만 배너로 알려요. 터미널에서 <b>python send_event.py E02</b>로도 보낼 수 있어요. 채점용 E01~E12는 순서대로 보내 주세요.</p>
     <div class="who">${LIVE.users.map(u => `<button class="${u.user_id===CUR?'on':''}" data-live-user="${u.user_id}">${esc(shortName(u.name))}</button>`).join('')}</div>
     <div class="evlist">${evs.map(e => {
       const o = OPPS[e.opportunity_id] || {}, u = LIVE.users.find(x => x.user_id === e.user_id);
@@ -1377,12 +1378,51 @@ function push(title, sub, { wait=false, action=null, hideAfter=0 } = {}){
   if(hideAfter) pushTimer = setTimeout(() => $('#push').classList.remove('on'), hideAfter);
 }
 $('#push').addEventListener('click', () => { const a = pushAction; if(!a) return; $('#push').classList.remove('on'); pushAction = null; a(); });
+/* 이벤트(공고 패킷)는 서버로 보내기만 한다. 판단은 서버가 혼자 하고, 화면은 /api/inbox로 결과만 받는다. */
 async function liveRun(body){
-  const ev = body.event_id ? evOf(body.event_id) : body.event, o = OPPS[ev?.opportunity_id] || {};
-  goTab('s-home'); closeSheets();
-  push(ARRIVE[ev?.type] || '새 소식이 있어요', `${o.title || ''}\n러비가 맞는지 살펴보고 있어요`, { wait:true });
-  try { await afterRun(await api('/api/run', body)); }
-  catch(e){ $('#push').classList.remove('on'); toast(e.message); }
+  closeSheets();
+  try {
+    const r = await api('/api/events', body);
+    toast(body.event_id ? `${r.event_id}을 보냈어요. 러비가 혼자 판단해요` : '러비에게 보냈어요. 판단이 끝나면 알려드릴게요');
+    pollInbox();
+  } catch(e){ toast(e.message); }
+}
+const inboxSeen = {};
+let polling = false;
+async function pollInbox(first){
+  if(!LIVE || polling) return;
+  polling = true;
+  try {
+    const items = await api('/api/inbox');
+    const working = items.filter(i => (i.status === 'queued' || i.status === 'running') && i.event.user_id === CUR).length;
+    $('#live-working').classList.toggle('hide', !working);
+    $('#live-working').innerHTML = `<span class="dots3"><i></i><i></i><i></i></span> 러비가 새 소식 ${working}건을 살펴보는 중이에요`;
+    const fresh = items.filter(i => ['done','waiting_approval','error'].includes(i.status) && !inboxSeen[i.seq]);
+    fresh.forEach(i => inboxSeen[i.seq] = true);
+    if(fresh.length && !first){
+      LIVE = await api('/api/meta'); OPPS = LIVE.opportunities;
+      await loadState();
+      fresh.forEach(notify);
+    }
+  } catch(e){ /* 서버가 잠깐 바쁠 때는 다음 확인에서 */ }
+  finally { polling = false; }
+}
+/* 러비가 "알리기로" 판단한 것만 배너. 조용히 넘긴 건 추천 기록에만 남는다. */
+function notify(it){
+  if(it.status === 'error'){ toast(`${it.event.event_id} 처리 중 오류: ${it.error}`); return; }
+  if(it.event.user_id !== CUR) return;                 // 다른 사용자의 휴대폰에 갈 알림
+  const v = it.view, d = v.log?.decision, o = OPPS[it.event.opportunity_id] || {};
+  if(v.status === 'waiting_approval'){
+    const first = v.pending[0]?.name;
+    unread++; renderBell();
+    push(`잘 맞는 공고예요: ${o.title}`, `눌러서 ${ACT_LABEL[first] || '확인하기'}`, { action: () => { goTab('s-home'); showApproval(v); } });
+  } else if(d === 'act'){
+    unread++; renderBell();
+    push(`러비가 정리했어요: ${o.title}`, v.log.user_message || v.log.reason, { action: () => goTab('s-home'), hideAfter:9000 });
+  } else if(d === 'hold'){
+    unread++; renderBell();
+    push('확인하고 싶은 게 있어요', v.log.question_to_user || v.log.reason, { action: () => goTab('s-home'), hideAfter:9000 });
+  }
 }
 async function afterRun(r){
   closeSheets();
@@ -1390,16 +1430,8 @@ async function afterRun(r){
   LIVE = await api('/api/meta'); OPPS = LIVE.opportunities;
   await loadState();
   goTab('s-home');
-  const d = r.log?.decision, o = OPPS[r.event.opportunity_id] || {};
-  unread++; renderBell();
-  if(r.status === 'waiting_approval'){
-    const first = r.pending[0]?.name;
-    push(`잘 맞는 공고예요: ${o.title}`, `눌러서 ${ACT_LABEL[first] || '확인하기'}`, { action: () => showApproval(r) });
-    return;
-  }
-  if(d === 'act') push(`러비가 정리했어요: ${o.title}`, r.log.user_message || r.log.reason, { hideAfter:7000 });
-  else if(d === 'hold') push('확인하고 싶은 게 있어요', r.log.question_to_user || r.log.reason, { hideAfter:7000 });
-  else { unread--; renderBell(); push('이번 공고는 알리지 않았어요', r.log?.reason || '', { hideAfter:4500 }); }
+  if(r.status === 'waiting_approval'){ showApproval(r); return; }      // 이어서 또 승인할 게 있을 때
+  toast(r.log?.approval === 'approved' ? '승인한 내용을 저장했어요' : r.log?.approval === 'rejected' ? '아무것도 저장하지 않았어요' : '반영했어요');
 }
 function showApproval(r){
   LIVEPEND = r;
@@ -1533,6 +1565,7 @@ async function boot(){
   $('#live-feed').classList.remove('hide'); $('#live-tools').classList.remove('hide'); $('#incoming').classList.add('hide');
   OPPS = LIVE.opportunities; CUR = LIVE.users[0].user_id;
   await loadState(); renderBell();
+  await pollInbox(true); setInterval(pollInbox, 2000);
   if(!LIVE.live) toast('API 키가 없어서 조회만 할 수 있어요');
 }
 boot();
