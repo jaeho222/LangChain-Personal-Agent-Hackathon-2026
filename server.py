@@ -17,6 +17,8 @@ import json
 import os
 import queue
 import threading
+import time
+import traceback
 import uuid
 from pathlib import Path
 
@@ -167,15 +169,29 @@ _Q: "queue.Queue[dict]" = queue.Queue()
 _seq = itertools.count(1)
 
 
+TRANSIENT = ("overloaded", "529", "429", "rate", "timeout", "timed out", "connection", "503", "502", "locked")
+
+
 def _worker():
     while True:
         item = _Q.get()
         item["status"] = "running"
-        try:
-            view = _clean(RUNNER.start(item["event"]))
-            item["view"], item["status"] = view, view["status"]
-        except Exception as e:  # 모델 오류 등: 화면에 알리고 다음 이벤트로
-            item["status"], item["error"] = "error", str(e)
+        for attempt in range(3):          # 일시적인 오류(서버 혼잡·요청 한도·연결)는 잠깐 쉬고 다시 시도
+            try:
+                view = _clean(RUNNER.start(item["event"]))
+                item["view"], item["status"] = view, view["status"]
+                item.pop("error", None)
+                break
+            except Exception as e:
+                msg = f"{type(e).__name__}: {e}"
+                print(f"[러비] {item['event']['event_id']} 처리 실패 ({attempt + 1}/3): {msg}", flush=True)
+                traceback.print_exc()
+                item["error"] = msg
+                if attempt < 2 and any(t in msg.lower() for t in TRANSIENT):
+                    time.sleep(5 * (attempt + 1))
+                    continue
+                item["status"] = "error"
+                break
 
 
 threading.Thread(target=_worker, daemon=True).start()

@@ -1425,9 +1425,23 @@ async function pollInbox(first){
   } catch(e){ /* 서버가 잠깐 바쁠 때는 다음 확인에서 */ }
   finally { polling = false; }
 }
+/* 처리에 실패한 이벤트: 사라지지 않게 홈에 남기고, 다시 보낼 수 있게 */
+const failed = {};
+function renderFailed(){
+  const list = Object.values(failed);
+  let box = $('#live-failed');
+  if(!box){ box = document.createElement('div'); box.id = 'live-failed'; $('#live-feed').before(box); }
+  box.innerHTML = list.map(it => `<div class="nudge" style="background:#FBE9E9"><img src="assets/topo_comfort.webp" alt="">
+    <div><b>${esc(it.event.event_id)} 처리에 실패했어요</b><p style="color:#7A2E2E;word-break:break-all">${esc(it.error || '알 수 없는 오류')}</p>
+    <div class="row"><button class="btn small yes" data-retry="${esc(it.event.event_id)}">다시 보내기</button><button class="btn small" data-dismiss="${esc(it.event.event_id)}">닫기</button></div></div></div>`).join('');
+}
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-retry]'); if(r){ const id = r.dataset.retry; delete failed[id]; renderFailed(); liveRun({ event_id:id }); return; }
+  const d = e.target.closest('[data-dismiss]'); if(d){ delete failed[d.dataset.dismiss]; renderFailed(); }
+});
 /* 러비가 "알리기로" 판단한 것만 배너. 조용히 넘긴 건 추천 기록에만 남는다. */
 function notify(it){
-  if(it.status === 'error'){ toast(`${it.event.event_id} 처리 중 오류: ${it.error}`); return; }
+  if(it.status === 'error'){ failed[it.event.event_id] = it; renderFailed(); return; }
   if(it.event.user_id !== CUR) return;                 // 다른 사용자의 휴대폰에 갈 알림
   const v = it.view, d = v.log?.decision, o = OPPS[it.event.opportunity_id] || {};
   if(v.status === 'waiting_approval'){
