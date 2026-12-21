@@ -36,7 +36,8 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("CAREER_DB", str(tmp_path / "t.sqlite3"))
     monkeypatch.setenv("CAREER_OUTPUT_DIR", str(tmp_path / "out"))
     monkeypatch.setenv("CAREER_LOG", str(tmp_path / "run.jsonl"))
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    # PC에 .env가 있어도 키 없는 상태로 시작 (load_dotenv는 이미 있는 값을 덮어쓰지 않음)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
     import server
     server = importlib.reload(server)
     from fastapi.testclient import TestClient
@@ -88,6 +89,8 @@ def test_approve_plan_then_check_step_and_reschedule(client):
     assert steps[0]["date"] == "2026-11-28"
     logs = c.get("/api/logs", params={"user": "U01"}).json()
     assert [r["event_id"] for r in logs] == ["E08", "D01"]
+    # 같은 이벤트 다시 실행은 막는다
+    assert c.post("/api/run", json={"event_id": "E08"}).status_code == 409
 
 
 def test_reject_keeps_state_and_decline_reason(client):
@@ -97,6 +100,9 @@ def test_reject_keeps_state_and_decline_reason(client):
         _final("ACT", "초안을 만들었어요", ["draft"]),
     ])
     out = c.post("/api/run", json={"event_id": "E02"}).json()
+    # 승인 대기 중에 다시 누르면 새로 실행하지 않고 같은 승인 창
+    again = c.post("/api/run", json={"event_id": "E02"}).json()
+    assert again["thread_id"] == out["thread_id"]
     done = c.post("/api/decide", json={"thread_id": out["thread_id"],
                                        "choices": [{"type": "reject", "message": "지금은 아니에요"}]}).json()
     assert done["log"]["approval"] == "rejected" and done["log"]["unapproved_change"] is False

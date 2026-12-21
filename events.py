@@ -60,6 +60,13 @@ class EventRunner:
             self._agent = agent_mod.build_agent()
         return self._agent
 
+    def waiting(self, event_id: str) -> dict | None:
+        """같은 이벤트가 승인 대기 중이면 그 화면 상태를 돌려준다(버튼을 두 번 눌러도 새로 실행하지 않음)."""
+        for s in self.sessions.values():
+            if s["event"]["event_id"] == event_id and not s.get("done") and s.get("pending"):
+                return s.get("view")
+        return None
+
     def start(self, event: dict) -> dict:
         import agent as agent_mod
         event = validate(dict(event))
@@ -99,6 +106,7 @@ class EventRunner:
                                         s["event"]["opportunity_id"], row["decision"])
             view["log"] = logger.append(row)
             s["done"] = True
+        s["view"] = view
         return view
 
 
