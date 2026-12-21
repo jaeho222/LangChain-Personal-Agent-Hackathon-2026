@@ -9,6 +9,7 @@
 #   python events.py --demo          # 시연용 이벤트(data/demo_events.json)까지 포함
 import json
 import sys
+import threading
 import uuid
 from pathlib import Path
 
@@ -52,6 +53,7 @@ class EventRunner:
     def __init__(self, agent=None):
         self._agent = agent
         self.sessions: dict[str, dict] = {}
+        self._lock = threading.Lock()
 
     @property
     def agent(self):
@@ -83,9 +85,19 @@ class EventRunner:
         """choices[i]: {"type": "approve"} / {"type": "edit", "args": {...}} / {"type": "reject", "message": "..."}"""
         import agent as agent_mod
         from approval import decide
-        s = self.sessions.get(thread_id)
-        if not s or not s.get("pending"):
-            raise KeyError("승인 대기 중인 실행이 아니에요")
+        with self._lock:   # 승인 버튼을 여러 번 눌러도 한 번만 처리
+            s = self.sessions.get(thread_id)
+            if not s or not s.get("pending") or s.get("deciding"):
+                raise KeyError("이미 처리했거나 처리 중인 요청이에요")
+            s["deciding"] = True
+        try:
+            return self._decide(s, thread_id, choices)
+        finally:
+            s["deciding"] = False
+
+    def _decide(self, s: dict, thread_id: str, choices: list[dict]) -> dict:
+        import agent as agent_mod
+        from approval import decide
         decided = decide(s["event"]["event_id"], s["pending"], choices)
         s["approvals"].append([{"name": p["name"], "choice": c["type"]} for p, c in zip(s["pending"], choices)])
         s["approval"] = "approved" if "approved" in (s["approval"], decided["approval"]) else decided["approval"]
