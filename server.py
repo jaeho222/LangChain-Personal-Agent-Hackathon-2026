@@ -49,7 +49,7 @@ import events  # noqa: E402
 import logger  # noqa: E402
 
 database.init_db()
-app = FastAPI(title="토뽀 API")
+app = FastAPI(title="러비 API")
 RUNNER = events.EventRunner()
 
 
@@ -98,7 +98,7 @@ def state(user: str):
     logs = logger.read(user)
     ran = {e["event_id"]: e for e in events.load_events()}
     as_of = max((ran[r["event_id"]]["occurred_at"] for r in logs if r["event_id"] in ran), default=None)
-    # 토뽀가 추천은 했지만 사용자가 아직 답하지 않은 것 (승인 대기). 화면은 추천 카드로 먼저 보여 준다.
+    # 러비가 추천은 했지만 사용자가 아직 답하지 않은 것 (승인 대기). 화면은 추천 카드로 먼저 보여 준다.
     pending = [_clean(s["view"]) for s in RUNNER.sessions.values()
                if s["event"]["user_id"] == user and not s.get("done") and s.get("pending") and s.get("view")]
     return {"profile": profile, "pending": pending, "applications": [_opp_card(opps[o]) for o in applied],
