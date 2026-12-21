@@ -40,6 +40,7 @@ def _fresh_run_dir():
     os.environ["CAREER_DB"] = str(run / "career.sqlite3")
     os.environ["CAREER_OUTPUT_DIR"] = str(run / "outputs")
     os.environ["CAREER_LOG"] = str(run / "run.jsonl")
+    print(f"[러비] 이번 실행 기록: {run / 'run.jsonl'}  (채점: python evaluate.py {run / 'run.jsonl'})", flush=True)
 
 
 if not os.getenv("CAREER_DB"):
@@ -81,7 +82,8 @@ def meta():
     done = {r["event_id"] for r in logger.read()}
     evs = [{**e, "done": e["event_id"] in done} for e in events.load_events()]
     return {"live": live(), "users": [{"user_id": u["user_id"], "name": u["name"]} for u in _users()],
-            "events": evs, "opportunities": {k: _opp_card(v) for k, v in _opps().items()}}
+            "events": evs, "opportunities": {k: _opp_card(v) for k, v in _opps().items()},
+            "log_path": os.path.relpath(logger.log_path(), ROOT)}
 
 
 @app.get("/api/state")

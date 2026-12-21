@@ -1356,6 +1356,7 @@ function renderLiveTools(){
         <span>${EV_KO[e.type]} · ${esc(shortName(u?.name))}<small>${esc(o.title || e.opportunity_id)}</small></span>${e.done ? '<i>완료</i>' : ''}</button>`;
     }).join('')}</div>
     <div class="row" style="margin-top:10px"><button class="btn small" data-live-reset>처음 상태로 되돌리기</button></div>
+    <p class="live-note">채점용 기록: ${esc(LIVE.log_path || '')}</p>
     ${LIVE.live ? '' : '<p class="live-note">.env에 ANTHROPIC_API_KEY가 없어서 지금은 조회만 할 수 있어요.</p>'}`;
 }
 

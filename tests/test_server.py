@@ -157,3 +157,14 @@ def test_decide_only_once(client):
     assert len(c.get("/api/logs").json()) == 1
     s = c.get("/api/state", params={"user": "U01"}).json()
     assert s["active"][0]["opportunity"]["opportunity_id"] == "O01" and "save_application_draft" in s["active"][0]["tools"]
+
+
+def test_scoring_log_stays_clean_for_evaluate(client):
+    import logger
+    server, c = client
+    logger.append({"event_id": "E01", "user_id": "U01"})
+    logger.append({"event_id": "D01", "user_id": "U01"})
+    logger.append({"event_id": "L-abc123", "user_id": "U01"})
+    scoring = [json.loads(l)["event_id"] for l in logger.log_path().read_text(encoding="utf-8").splitlines()]
+    assert scoring == ["E01"]
+    assert [r["event_id"] for r in logger.read()] == ["E01", "D01", "L-abc123"]
