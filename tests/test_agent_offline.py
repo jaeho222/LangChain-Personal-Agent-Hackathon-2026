@@ -111,3 +111,63 @@ def test_write_without_approval_is_blocked():
     write = {fn.__name__: fn for fn in agent_mod.load_tools()}["add_application"]
     with pytest.raises(PermissionError):
         write(user_id="U01", opportunity_id="O01")
+
+
+# ---- LangSmith trace: 꺼진 상태에서의 동작 (네트워크 없이) ----
+LANGSMITH_VARS = ("LANGSMITH_TRACING", "LANGSMITH_API_KEY", "LANGSMITH_PROJECT",
+                  "LANGCHAIN_TRACING_V2", "LANGCHAIN_API_KEY")
+
+
+@pytest.fixture
+def tracing_off(monkeypatch):
+    for name in LANGSMITH_VARS:
+        monkeypatch.delenv(name, raising=False)
+
+
+class RecordingAgent:
+    """invoke에 넘어온 config만 기록하는 가짜 에이전트."""
+
+    def __init__(self):
+        self.configs = []
+
+    def invoke(self, payload, config=None):
+        self.configs.append(config)
+        return {"messages": []}
+
+
+def test_run_and_resume_config_has_run_name_and_metadata(tracing_off):
+    assert agent_mod.tracing_enabled() is False
+    ag = RecordingAgent()
+    agent_mod.run_event(ag, EVENT, thread_id="t-cfg")
+    agent_mod.resume_event(ag, "t-cfg", {"command": None, "approved": {}, "approval": "approved"}, EVENT)
+    run_cfg, resume_cfg = ag.configs
+    meta = {"event_id": "E02", "user_id": "U01", "opportunity_id": "O01", "type": "NEW_OPPORTUNITY",
+            "thread_id": "t-cfg"}
+    assert run_cfg["run_name"] == "E02" and resume_cfg["run_name"] == "E02-resume"
+    for cfg in (run_cfg, resume_cfg):
+        assert cfg["configurable"] == {"thread_id": "t-cfg"}
+        assert cfg["metadata"] == meta
+        assert cfg["tags"] == ["topo", "NEW_OPPORTUNITY"]
+
+
+def test_log_row_has_empty_trace_urls_when_tracing_off(tracing_off):
+    ag = _agent([
+        AIMessage(content="", tool_calls=[_tc("save_application_draft", DRAFT, 1)]),
+        _final("ACT", ["draft"]),
+    ])
+    before = agent_mod.business_snapshot()
+    out = agent_mod.run_event(ag, EVENT, thread_id="t-trace-off")
+    done = agent_mod.resume_event(ag, "t-trace-off", decide("E02", out["pending"], [{"type": "approve"}]), EVENT)
+    row = agent_mod.to_log_row(EVENT, done, done["approval"], before, agent_mod.business_snapshot())
+    assert row["trace_urls"] == []
+    assert "t-trace-off" not in agent_mod.TRACE_URLS
+
+
+def test_tracing_flag_without_key_runs_like_before(tracing_off, monkeypatch):
+    """LANGSMITH_TRACING=true인데 키가 없으면 trace 없이 지금과 똑같이 돈다."""
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    assert agent_mod.tracing_enabled() is False
+    ag = _agent([_final("SILENT")])
+    out = agent_mod.run_event(ag, EVENT, thread_id="t-nokey")
+    assert out["status"] == "done" and out["decision"]["decision"] == "SILENT"
+    assert agent_mod.to_log_row(EVENT, out, "none", {}, {})["trace_urls"] == []
