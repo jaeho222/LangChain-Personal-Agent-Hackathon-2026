@@ -12,8 +12,11 @@
 #   POST /api/profile    {user, changes}            스펙 저장 (database.update_user_profile)
 #   GET  /api/logs?user=U01         평가 로그(JSONL) 내용
 #   POST /api/reset                 DB와 로그를 처음 상태로 (시연 다시 찍을 때)
+import itertools
 import json
 import os
+import queue
+import threading
 import uuid
 from pathlib import Path
 
@@ -49,7 +52,7 @@ import events  # noqa: E402
 import logger  # noqa: E402
 
 database.init_db()
-app = FastAPI(title="토뽀 API")
+app = FastAPI(title="러비 API")
 RUNNER = events.EventRunner()
 
 
@@ -98,7 +101,10 @@ def state(user: str):
     logs = logger.read(user)
     ran = {e["event_id"]: e for e in events.load_events()}
     as_of = max((ran[r["event_id"]]["occurred_at"] for r in logs if r["event_id"] in ran), default=None)
-    return {"profile": profile, "applications": [_opp_card(opps[o]) for o in applied],
+    # 러비가 추천은 했지만 사용자가 아직 답하지 않은 것 (승인 대기). 화면은 추천 카드로 먼저 보여 준다.
+    pending = [_clean(s["view"]) for s in RUNNER.sessions.values()
+               if s["event"]["user_id"] == user and not s.get("done") and s.get("pending") and s.get("view")]
+    return {"profile": profile, "pending": pending, "applications": [_opp_card(opps[o]) for o in applied],
             "watchlist": [_opp_card(opps[o]) for o in profile.get("watchlist", []) if o in opps],
             "plans": plans, "outcomes": outcomes, "logs": logs, "as_of": as_of}
 
@@ -108,8 +114,8 @@ class RunBody(BaseModel):
     event: dict | None = None
 
 
-@app.post("/api/run")
-def run(body: RunBody):
+def _resolve(body: "RunBody") -> dict:
+    """이벤트 ID(채점용·시연용) 또는 직접 만든 이벤트를 실행할 이벤트 하나로 정한다. 중복이면 막는다."""
     if not live():
         raise HTTPException(503, ".env에 ANTHROPIC_API_KEY가 없어서 에이전트를 실행할 수 없어요")
     if body.event_id:
@@ -120,17 +126,68 @@ def run(body: RunBody):
         pending = RUNNER.waiting(ev["event_id"])
         if pending:
             return _clean(pending)
-        if any(r["event_id"] == ev["event_id"] for r in logger.read()):
-            raise HTTPException(409, f"{ev['event_id']}은 이미 실행했어요. 다시 하려면 '처음 상태로 되돌리기'를 눌러 주세요")
-    elif body.event:
+        if any(r["event_id"] == ev["event_id"] for r in logger.read()) or \
+                any(i["event"]["event_id"] == ev["event_id"] and i["status"] in ("queued", "running") for i in INBOX):
+            raise HTTPException(409, f"{ev['event_id']}은 이미 받은 이벤트예요. 다시 하려면 '처음 상태로 되돌리기'를 눌러 주세요")
+        return ev
+    if body.event:
         # 화면에서 만든 이벤트(예: 밀린 일정 확인 요청). ID가 채점용과 겹치지 않게 L- 접두사를 붙인다.
         ev = {**body.event, "event_id": "L-" + uuid.uuid4().hex[:6]}
-    else:
-        raise HTTPException(400, "event_id 또는 event가 필요해요")
+        try:
+            return events.validate(ev)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+    raise HTTPException(400, "event_id 또는 event가 필요해요")
+
+
+@app.post("/api/run")
+def run(body: RunBody):
+    """이벤트를 바로 실행하고 결과를 기다려서 돌려준다 (테스트·CLI용)."""
+    ev = _resolve(body)
+    if "thread_id" in ev:          # 승인 대기 중인 같은 이벤트
+        return ev
     try:
         return _clean(RUNNER.start(ev))
     except (ValueError, KeyError) as e:
         raise HTTPException(400, str(e))
+
+
+# ---------- 공고 패킷 받기: 밖에서 이벤트를 보내면 서버가 혼자 판단한다 ----------
+# POST /api/events 는 바로 202로 답하고, 판단은 백그라운드에서 순서대로 한다.
+# 화면은 GET /api/inbox 를 2초마다 확인해서, 러비가 "알리기로" 판단한 것만 배너로 띄운다.
+INBOX: list[dict] = []
+_Q: "queue.Queue[dict]" = queue.Queue()
+_seq = itertools.count(1)
+
+
+def _worker():
+    while True:
+        item = _Q.get()
+        item["status"] = "running"
+        try:
+            view = _clean(RUNNER.start(item["event"]))
+            item["view"], item["status"] = view, view["status"]
+        except Exception as e:  # 모델 오류 등: 화면에 알리고 다음 이벤트로
+            item["status"], item["error"] = "error", str(e)
+
+
+threading.Thread(target=_worker, daemon=True).start()
+
+
+@app.post("/api/events", status_code=202)
+def receive(body: RunBody):
+    ev = _resolve(body)
+    if "thread_id" in ev:
+        raise HTTPException(409, f"{ev['event']['event_id']}은 답을 기다리는 중이에요")
+    item = {"seq": next(_seq), "event": ev, "status": "queued"}
+    INBOX.append(item)
+    _Q.put(item)
+    return {"seq": item["seq"], "event_id": ev["event_id"], "status": "queued"}
+
+
+@app.get("/api/inbox")
+def inbox(after: int = 0):
+    return [i for i in INBOX if i["seq"] > after]
 
 
 class DecideBody(BaseModel):
@@ -204,6 +261,7 @@ def reset():
     _fresh_run_dir()
     database.init_db()
     RUNNER.sessions.clear()
+    INBOX.clear()
     return {"ok": True}
 
 
