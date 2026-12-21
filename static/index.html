@@ -1397,7 +1397,7 @@ function push(title, sub, { wait=false, action=null, hideAfter=0 } = {}){
 $('#push').addEventListener('click', () => { const a = pushAction; if(!a) return; $('#push').classList.remove('on'); pushAction = null; a(); });
 /* 이벤트(공고 패킷)는 서버로 보내기만 한다. 판단은 서버가 혼자 하고, 화면은 /api/inbox로 결과만 받는다. */
 async function liveRun(body){
-  closeSheets();
+  closeSheets(); goTab('s-home');
   try {
     const r = await api('/api/events', body);
     toast(body.event_id ? `${r.event_id}을 보냈어요. 러비가 혼자 판단해요` : '러비에게 보냈어요. 판단이 끝나면 알려드릴게요');
