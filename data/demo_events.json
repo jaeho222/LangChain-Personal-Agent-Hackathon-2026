@@ -1,0 +1,56 @@
+[
+  {
+    "event_id": "D01",
+    "type": "PLAN_OVERDUE",
+    "user_id": "U01",
+    "opportunity_id": "O01",
+    "occurred_at": "2026-11-28T09:00:00+09:00",
+    "payload": {},
+    "note": "E08에서 승인한 준비 일정 중 밀린 단계를 확인하고 일정 조정을 제안 (E08 실행 후에 재생)"
+  },
+  {
+    "event_id": "D02",
+    "type": "NEW_OPPORTUNITY",
+    "user_id": "U01",
+    "opportunity_id": "O16",
+    "occurred_at": "2026-11-29T09:00:00+09:00",
+    "payload": {},
+    "note": "성균관대 HLILab 학부 연구 인턴 공고 전달"
+  },
+  {
+    "event_id": "D03",
+    "type": "NEW_OPPORTUNITY",
+    "user_id": "U01",
+    "opportunity_id": "O17",
+    "occurred_at": "2026-12-03T09:00:00+09:00",
+    "payload": {},
+    "note": "서울과학기술대 Big Data-Driven AI 동계 인턴 공고 전달"
+  },
+  {
+    "event_id": "D04",
+    "type": "NEW_OPPORTUNITY",
+    "user_id": "U03",
+    "opportunity_id": "O19",
+    "occurred_at": "2026-12-08T10:00:00+09:00",
+    "payload": {},
+    "note": "네이버클라우드 연구 인턴 공고 전달"
+  },
+  {
+    "event_id": "D05",
+    "type": "NEW_OPPORTUNITY",
+    "user_id": "U02",
+    "opportunity_id": "O20",
+    "occurred_at": "2026-12-09T10:00:00+09:00",
+    "payload": {},
+    "note": "헤스캐피탈파트너스 동계 인턴 공고 전달"
+  },
+  {
+    "event_id": "D06",
+    "type": "NEW_OPPORTUNITY",
+    "user_id": "U01",
+    "opportunity_id": "O18",
+    "occurred_at": "2026-12-18T10:00:00+09:00",
+    "payload": {},
+    "note": "한양대 Wireless Systems Laboratory 학부 연구 인턴 공고 전달"
+  }
+]

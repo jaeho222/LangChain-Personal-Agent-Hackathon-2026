@@ -1,8 +1,10 @@
-# Career Agent — LangChain Personal Agent Hackathon 2026
+# 토뽀 — 개인 맞춤형 취업 에이전트 (LangChain Personal Agent Hackathon 2026)
 
 사용자의 희망 직무·역량·일정·지원 이력을 바탕으로 맞는 기회를 스스로 골라내고, 지원 준비까지 해 주는 개인 맞춤형 취업 에이전트.
 
 **공고 발생 → 사용자 정보 조회 → 적합성 판단 → 개입 여부 결정 → 지원 준비 → 사용자 승인 → 실행 및 기록**
+
+> **실행은 파일 하나면 됩니다.** `.env`에 `ANTHROPIC_API_KEY`를 넣고 윈도우는 **`start.bat`**, 맥·리눅스는 **`start.sh`**를 더블클릭하세요. 필요한 패키지를 설치하고 서버를 켠 뒤 브라우저(http://localhost:8000)를 자동으로 엽니다. 배포는 필요 없습니다.
 
 ## 브랜치
 
@@ -10,14 +12,61 @@
 | --- | --- | --- |
 | `feature/agent` | A · AI Agent | `agent.py` `prompts.py` `approval.py` |
 | `feature/data-tools` | B · 데이터 & Tool | `database.py` `tools.py` `evaluate.py` `data/` |
-| `feature/ui-events` | C · UI & 이벤트 | `app.py` `events.py` `logger.py` `README.md` |
+| `feature/ui-events` | C · UI & 이벤트 | `server.py` `events.py` `logger.py` `static/` |
 
-각자 자기 브랜치에서 작업하고, `main`으로 PR을 올려 합칩니다. 담당 파일 밖을 고칠 때는 미리 공유해 주세요.
+각자 자기 브랜치에서 작업하고, `main`으로 PR을 올려 합칩니다. 담당 파일 밖을 고칠 때는 미리 공유해 주세요. 공통 형식은 노션 "(중요*)파일 형식" 페이지를 따릅니다.
 
 ## 실행 방법
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env   # API 키 입력
-streamlit run app.py
+cp .env.example .env          # ANTHROPIC_API_KEY 입력
+export PYTHONUTF8=1           # 윈도우만 (PowerShell: $env:PYTHONUTF8=1)
 ```
+
+### 1. 화면으로 실행 (시연)
+
+**가장 쉬운 방법**: 윈도우는 `start.bat`, 맥은 `start.sh`를 더블클릭하면 서버가 켜지고 브라우저가 열립니다. (처음 한 번은 패키지 설치 때문에 조금 걸려요. `.env`에 API 키를 넣어야 이벤트를 실행할 수 있어요.)
+
+직접 실행하려면:
+
+```bash
+uvicorn server:app --port 8000
+```
+
+브라우저에서 http://localhost:8000 을 엽니다. 마이페이지 > 시연 도구에서 사용자(민서·지후·유진)를 고르고 이벤트를 보내면 토뽀가 실제로 판단합니다.
+
+- 추천이면 홈에 판단 근거와 함께 카드가 뜨고, 저장이 필요한 작업은 승인 창(승인 / 내용 수정 후 승인 / 거절)이 뜹니다.
+- 승인한 준비 일정은 토뽀's Diary 캘린더에 표시되고, 밀린 단계가 생기면 토뽀가 먼저 조정안을 제안합니다.
+- 실행마다 `runs/<id>/`에 새 DB·출력 파일·평가 로그(`run.jsonl`)가 생깁니다. "처음 상태로 되돌리기"로 다시 시작할 수 있습니다.
+- `static/index.html`을 서버 없이 파일로 열면 예시 데이터로 화면만 볼 수 있습니다.
+
+### 2. 터미널에서 이벤트 재생
+
+```bash
+python events.py              # 채점용 E01~E12, 승인 요청은 터미널에서 y/n
+python events.py --auto       # 승인 요청 자동 선택 (E10만 거절)
+python events.py --demo       # 시연용 이벤트(data/demo_events.json)까지
+python evaluate.py logs/run.jsonl
+```
+
+### 3. 테스트
+
+```bash
+python -m pytest tests -q                 # 오프라인 테스트 (API 키 불필요)
+python tests/run_scenarios.py E02 E03     # 실제 모델로 일부 시나리오
+```
+
+## 이벤트
+
+| 종류 | 토뽀의 행동 |
+| --- | --- |
+| `NEW_OPPORTUNITY` | 새 공고 적합성 판단, 맞으면 자기소개서 초안 제안 |
+| `DUPLICATE_EVENT` | 이미 처리한 공고면 알리지 않음 |
+| `USER_PROFILE_UPDATED` | 바뀐 스펙으로 다시 판단 |
+| `SKILL_GAP_DETECTED` | 부족한 역량 학습 계획 제안 |
+| `DEADLINE_APPROACHING` | 남은 할 일을 날짜별 준비 일정으로 제안 |
+| `APPLICATION_RESULT` | 결과를 바탕으로 다음 전략 제안 |
+| `PLAN_OVERDUE` | 밀린 준비 단계를 제출일 안에서 다시 배치하도록 제안 |
+
+`data/events.json`과 `data/expectations.json`은 채점 기준이라 수정하지 않습니다. 시연용 이벤트는 `data/demo_events.json`에 둡니다.
