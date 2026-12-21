@@ -87,6 +87,7 @@ img{display:block}
 .btn.primary{flex:1;background:var(--clover);color:#fff}
 .btn.primary:active{background:var(--clover-press)}
 .btn.primary:disabled{opacity:.4;cursor:default}
+.chip.sel .x{margin-left:2px}
 .btn.ghost{background:#EEF1EF;color:var(--sub)}
 .btn.small{height:40px;font-size:14px;border-radius:10px;padding:0 14px}
 
@@ -1350,6 +1351,38 @@ function renderLiveTools(){
   $('#live-tools').innerHTML = `<div class="who" style="margin:0">${LIVE.users.map(u => `<button class="${u.user_id===CUR?'on':''}" data-live-user="${u.user_id}">${esc(shortName(u.name))}</button>`).join('')}</div>`;
 }
 
+/* 나의 스펙: 취업 사이트처럼 칩을 지우고(×), 검색해서 추가하고, 추천에서 골라 담는다 */
+const SPEC_MAX = { goals:5, skills:10, certificates:10 };
+let SPEC = null;          // 수정 중인 스펙 (저장 전)
+function specVocab(){
+  const goals = new Set(), skills = new Set(), certs = new Set(['SQLD','ADsP','정보처리기사','컴퓨터활용능력 1급','TOEIC','OPIc','ISTQB','빅데이터분석기사']);
+  Object.values(OPPS).forEach(o => { if(o.goal) goals.add(o.goal); (o.required_skills || []).concat(o.preferred_skills || []).forEach(k => skills.add(k)); });
+  return { goals:[...goals], skills:[...skills], certificates:[...certs] };
+}
+function specSuggest(field){
+  const have = new Set(SPEC[field]);
+  if(field === 'skills'){
+    // 희망 분야 공고에서 요구하는 기술 중 아직 없는 것 (많이 요구하는 순)
+    const cnt = {};
+    Object.values(OPPS).filter(o => SPEC.goals.includes(o.goal)).forEach(o =>
+      (o.required_skills || []).concat(o.preferred_skills || []).forEach(k => { if(!have.has(k)) cnt[k] = (cnt[k] || 0) + 1; }));
+    return Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 6);
+  }
+  return specVocab()[field].filter(x => !have.has(x)).slice(0, 6);
+}
+function chipEditor(field, title, help){
+  const list = SPEC[field], full = list.length >= SPEC_MAX[field], sug = specSuggest(field);
+  return `<div class="fgroup"><h3>${title} <span style="font-weight:500;color:var(--faint)">${list.length}/${SPEC_MAX[field]}</span></h3><div class="fbox">
+    <div class="chips">${list.length ? list.map((t, i) => `<button class="chip sel" data-spec-del="${field}:${i}" aria-label="${esc(t)} 지우기">${esc(t)} <span class="x">×</span></button>`).join('')
+      : '<span style="font-size:14px;color:var(--faint)">아직 없어요</span>'}</div>
+    ${full ? '' : `<form class="spec-add" data-spec-form="${field}" style="display:flex;gap:6px;padding-bottom:12px">
+      <input list="dl-${field}" placeholder="검색하거나 직접 입력" aria-label="${title} 추가" style="flex:1;min-width:0;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-size:14px">
+      <button class="btn small" style="background:var(--ink);color:#fff">추가</button></form>
+      <datalist id="dl-${field}">${specVocab()[field].filter(x => !list.includes(x)).map(x => `<option value="${esc(x)}">`).join('')}</datalist>`}
+    ${!full && sug.length ? `<p style="font-size:12px;color:var(--sub);padding-bottom:6px">${help}</p>
+      <div class="chips" style="padding-top:0">${sug.map(x => `<button class="chip add" data-spec-add="${field}" data-v="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div>` : ''}
+  </div></div>`;
+}
 function renderLiveSpec(){
   let box = $('#live-spec');
   if(!box){
@@ -1357,22 +1390,47 @@ function renderLiveSpec(){
     box = document.createElement('div'); box.id = 'live-spec'; $('#s-spec').appendChild(box);
   }
   const p = LS.profile, f = p.facts || {};
-  const chips = (arr, cls='') => (arr && arr.length ? arr.map(t => `<span class="chip ${cls}">${esc(t)}</span>`).join('') : '<span class="chip">없음</span>');
+  if(!SPEC || SPEC.user !== p.user_id || !SPEC.dirty)
+    SPEC = { user:p.user_id, dirty:false, goals:[...(p.goals || [])], skills:[...(p.skills || [])], certificates:[...(p.certificates || [])],
+             year: f.year ?? '', grad: f.graduation_date || '' };
   box.innerHTML = `
     <div class="fgroup"><h3>기본 정보</h3><div class="fbox">
       <div class="frow"><span class="k">이름</span><span class="v">${esc(p.name)}</span></div>
       <div class="frow"><span class="k">학교</span><span class="v">${esc(f.school || '미입력')}</span></div>
-      <div class="frow"><label for="lv-year">학년</label><input id="lv-year" inputmode="numeric" placeholder="미입력" value="${f.year ?? ''}"></div>
-      <div class="frow"><label for="lv-grad">졸업 예정일</label><input id="lv-grad" type="date" value="${esc(f.graduation_date || '')}"></div>
+      <div class="frow"><label for="lv-year">학년</label><input id="lv-year" inputmode="numeric" placeholder="미입력" value="${esc(SPEC.year)}"></div>
+      <div class="frow"><label for="lv-grad">졸업 예정일</label><input id="lv-grad" type="date" value="${esc(SPEC.grad)}"></div>
     </div></div>
-    <div class="fgroup"><h3>희망 분야</h3><div class="fbox"><div class="chips">${chips(p.goals, 'sel')}</div></div></div>
-    <div class="fgroup"><h3>보유 기술과 자격증</h3><div class="fbox"><div class="chips">${chips(p.skills)}${chips(p.certificates)}</div></div></div>
+    ${chipEditor('goals', '희망 분야', '공고가 많은 분야')}
+    ${chipEditor('skills', '보유 기술', SPEC.goals.length ? '희망 분야 공고에서 많이 요구하는 기술' : '많이 찾는 기술')}
+    ${chipEditor('certificates', '자격증·어학', '많이 준비하는 자격증')}
     <div class="fgroup"><h3>경험</h3><div class="fbox">${(p.projects || []).map(t => `<div class="exp"><b>${esc(t)}</b></div>`).join('') || '<div class="exp"><small>없음</small></div>'}</div></div>
     <div class="fgroup"><h3>참여할 수 없는 기간</h3><div class="fbox">${p.unavailable === null ? '<div class="frow"><span class="k">일정 미입력</span></div>'
       : (p.unavailable || []).map(b => `<div class="frow"><span class="k">${esc(b.reason)}</span><span class="v">${b.start} ~ ${b.end}</span></div>`).join('') || '<div class="frow"><span class="k">없음</span></div>'}</div>
       <p class="help">이 기간과 겹치는 활동은 추천하지 않아요.</p></div>
-    <div class="save-bar"><button class="btn primary" id="lv-save">저장하고 러비에게 다시 확인받기</button></div>`;
+    <div class="save-bar"><button class="btn primary" id="lv-save" ${SPEC.dirty ? '' : 'disabled'}>${SPEC.dirty ? '저장하고 러비에게 다시 확인받기' : '바뀐 내용이 없어요'}</button></div>`;
 }
+function specEdit(fn){ fn(); SPEC.dirty = true; renderLiveSpec(); }
+document.addEventListener('click', e => {
+  const d = e.target.closest('[data-spec-del]');
+  if(d){ const [fld, i] = d.dataset.specDel.split(':'); specEdit(() => SPEC[fld].splice(Number(i), 1)); return; }
+  const a = e.target.closest('[data-spec-add]');
+  if(a){ const fld = a.dataset.specAdd, v = a.dataset.v; if(SPEC[fld].length < SPEC_MAX[fld] && !SPEC[fld].includes(v)) specEdit(() => SPEC[fld].push(v)); }
+});
+document.addEventListener('submit', e => {
+  const fm = e.target.closest('[data-spec-form]'); if(!fm) return; e.preventDefault();
+  const fld = fm.dataset.specForm, v = fm.querySelector('input').value.trim();
+  if(!v) return;
+  if(SPEC[fld].includes(v)) return toast('이미 있어요');
+  if(v.length > 30) return toast('30자 이내로 입력해 주세요');
+  specEdit(() => SPEC[fld].push(v));
+  setTimeout(() => $(`[data-spec-form="${fld}"] input`)?.focus(), 0);
+});
+document.addEventListener('input', e => {
+  if(e.target.id === 'lv-year' || e.target.id === 'lv-grad'){
+    SPEC.year = $('#lv-year').value.trim(); SPEC.grad = $('#lv-grad').value;
+    if(!SPEC.dirty){ SPEC.dirty = true; const b = $('#lv-save'); b.disabled = false; b.textContent = '저장하고 러비에게 다시 확인받기'; }
+  }
+});
 
 const ARRIVE = { NEW_OPPORTUNITY:'새로운 공고가 있어요!', DUPLICATE_EVENT:'새로운 공고가 있어요!', DEADLINE_APPROACHING:'마감이 다가오는 공고가 있어요',
   SKILL_GAP_DETECTED:'채우면 좋은 역량이 있어요', USER_PROFILE_UPDATED:'바뀐 스펙으로 다시 살펴볼게요', APPLICATION_RESULT:'지원 결과가 등록됐어요',
@@ -1544,18 +1602,24 @@ document.addEventListener('click', async e => {
     return;
   }
   if(e.target.id === 'lv-save'){
-    const f = {}, y = $('#lv-year').value.trim(), g = $('#lv-grad').value;
-    if(y) f.year = Number(y); if(g) f.graduation_date = g;
-    if(!Object.keys(f).length) return toast('바꿀 내용을 입력해 주세요');
+    if(!SPEC?.dirty) return;
+    const f = {};
+    if(SPEC.year !== '' && SPEC.year != null){ if(!/^\d+$/.test(String(SPEC.year))) return toast('학년은 숫자로 입력해 주세요'); f.year = Number(SPEC.year); }
+    if(SPEC.grad) f.graduation_date = SPEC.grad;
+    const changes = { goals:SPEC.goals, skills:SPEC.skills, certificates:SPEC.certificates };
+    if(Object.keys(f).length) changes.facts = f;
     try {
-      // 최근 '확인 요청'한 공고가 있으면, 바뀐 스펙으로 그 공고를 다시 판단한다 (USER_PROFILE_UPDATED)
+      await api('/api/profile', { user:CUR, changes });          // 사용자가 직접 고친 스펙 저장 (Tool 아님)
+      SPEC.dirty = false;
+      // 확인 요청했던 공고가 있으면, 바뀐 스펙으로 러비가 다시 판단 (USER_PROFILE_UPDATED)
       const hold = [...LS.logs].reverse().find(r => r.decision === 'hold');
       if(hold && LIVE.live){
         await liveRun({ event: { type:'USER_PROFILE_UPDATED', user_id:CUR, opportunity_id:hold.opportunity_id,
                                  occurred_at: todayKey + 'T09:00:00+09:00', payload:{ facts_patch:f } } });
       } else {
-        await api('/api/profile', { user:CUR, changes:{ facts:f } }); toast('저장했어요'); await loadState();
+        toast('저장했어요. 다음 공고부터 바뀐 스펙으로 판단해요');
       }
+      await loadState();
     } catch(err){ toast(err.message); }
   }
 });
