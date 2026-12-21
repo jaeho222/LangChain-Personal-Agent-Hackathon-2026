@@ -1,0 +1,5 @@
+[
+  {"event_id": "D01", "type": "PLAN_OVERDUE", "user_id": "U01", "opportunity_id": "O01",
+   "occurred_at": "2026-11-28T09:00:00+09:00", "payload": {},
+   "note": "E08에서 승인한 준비 일정 중 밀린 단계를 확인하고 일정 조정을 제안 (E08 실행 후에 재생)"}
+]

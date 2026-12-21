@@ -324,6 +324,49 @@ img{display:block}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
 .hide{display:none!important}
+/* 실시간(에이전트 연결) 모드 */
+.feed{margin:12px 16px 0;display:flex;flex-direction:column;gap:10px}
+.fc{background:var(--surface);border-radius:18px;padding:16px 18px}
+.fc.fc-silent{background:transparent;border:1px dashed #C9D0CC}
+.fc.fc-hold{background:var(--amber-soft)}
+.fc-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fc-h small{font-size:12px;color:var(--faint);margin-left:auto;font-variant-numeric:tabular-nums}
+.fc h3{font-size:16px;font-weight:700;margin-top:8px;line-height:1.4}
+.fc .org{margin-top:0}
+.fc p.msg{font-size:14px;margin-top:8px;white-space:pre-line}
+.fc.fc-silent p.msg{color:var(--sub)}
+.fc .q{margin-top:10px;padding:10px 12px;border-radius:10px;background:#fff;font-size:14px;font-weight:600}
+.fc details{margin-top:10px}
+.fc summary{font-size:13px;color:var(--clover);cursor:pointer}
+.fc details ul{list-style:none;margin-top:6px;padding:8px 10px;background:#F6F8F7;border-radius:8px;font-size:12px;color:var(--sub)}
+.fc details li{padding:2px 0}
+.fc details code{font-family:inherit;font-weight:600;color:var(--ink)}
+.fc .row{display:flex;gap:6px;margin-top:12px}
+.empty-feed{display:flex;gap:12px;align-items:center;background:var(--surface);border-radius:18px;padding:16px}
+.empty-feed img{width:64px}
+.empty-feed p{font-size:14px;color:var(--sub)}
+.who{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.who button{height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:14px}
+.who button.on{border-color:var(--ink);background:var(--ink);color:#fff;font-weight:600}
+.evlist{display:flex;flex-direction:column;gap:6px}
+.evbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid var(--line)}
+.evbtn b{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;flex:none;width:34px}
+.evbtn span{flex:1;font-size:13px;line-height:1.4}
+.evbtn span small{display:block;color:var(--sub);font-size:12px}
+.evbtn i{font-style:normal;font-size:12px;color:var(--clover);font-weight:600;flex:none}
+.evbtn:disabled{opacity:.5}
+.busy{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:40;width:calc(100% - 32px);max-width:388px;display:none;
+  align-items:center;gap:12px;background:var(--ink);color:#fff;border-radius:16px;padding:12px 14px}
+.busy.on{display:flex}
+.busy img{width:40px}
+.busy b{font-size:14px;display:block}
+.busy small{font-size:12px;color:#C8D0CC}
+.ap{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:14px}
+.ap h4{font-size:15px;font-weight:700}
+.ap p{font-size:13px;color:var(--sub);margin-top:2px}
+.ap textarea{width:100%;min-height:180px;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;line-height:1.6;resize:vertical}
+.ap .ro{margin-top:10px;font-size:14px;padding:10px 12px;background:#F6F8F7;border-radius:10px}
+.live-note{font-size:12px;color:var(--faint);padding:8px 4px 0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (min-width:460px){.app{box-shadow:0 0 0 1px #D5DBD8}}
 </style>
@@ -348,7 +391,7 @@ img{display:block}
       <h2>공공데이터 서비스 아이디어 공모전이에요!</h2>
     </div>
   </div>
-  <p class="scan">오늘 오전 9시에 새 공고 <b>14개</b>를 확인했고, 그중 <b>3개</b>만 골랐어요.</p>
+  <p class="scan mock-only">오늘 오전 9시에 새 공고 <b>14개</b>를 확인했고, 그중 <b>3개</b>만 골랐어요.</p>
 
   <div id="home-nudge"></div>
 
@@ -357,7 +400,8 @@ img{display:block}
     <div><b id="incoming-t"></b><small id="incoming-s"></small></div>
   </div>
 
-  <article class="pick" id="pick">
+  <div id="live-feed" class="hide"></div>
+  <article class="pick mock-only" id="pick">
     <div class="pick-head">
       <span class="kind">공모전</span>
       <h3>2027 공공데이터 서비스 아이디어 공모전</h3>
@@ -383,7 +427,7 @@ img{display:block}
     </div>
   </article>
 
-  <div class="sec">
+  <div class="sec mock-only">
     <div class="sec-t"><h3>확인이 필요해요</h3></div>
     <div class="hold" id="hold">
       <img src="assets/topo_review.webp" alt="서류를 검토하는 토뽀">
@@ -398,12 +442,12 @@ img{display:block}
     </div>
   </div>
 
-  <div class="sec">
+  <div class="sec mock-only">
     <div class="sec-t"><h3>이것도 잘 맞아요</h3><span id="more-n"></span></div>
     <div class="group" id="more"></div>
   </div>
 
-  <div class="sec">
+  <div class="sec mock-only">
     <button class="skip-toggle" aria-expanded="false" aria-controls="skips" id="skip-btn">
       <span>토뽀가 알리지 않은 공고 <b id="skip-n">11개</b></span>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
@@ -449,7 +493,7 @@ img{display:block}
     </div>
     <div class="day-h" id="day-title"></div>
     <div class="evs" id="day-list"></div>
-    <p class="cal-note">시험 일정은 하늘님 목표에 맞는 것만 넣어요. SQLD는 이미 갖고 있어서 뺐어요.</p>
+    <p class="cal-note mock-only">시험 일정은 하늘님 목표에 맞는 것만 넣어요. SQLD는 이미 갖고 있어서 뺐어요.</p>
   </div>
 
   <div id="pane-rec" class="hide">
@@ -636,7 +680,8 @@ img{display:block}
 
   <div class="sec">
     <div class="sec-t"><h3>시연 도구</h3></div>
-    <div class="demo">
+    <div id="live-tools" class="demo hide"></div>
+    <div class="demo mock-only">
       <p>이벤트를 보내면 홈, 캘린더, 추천 기록에 토뽀의 판단이 바로 반영돼요.</p>
       <div class="row">
         <button class="btn small" data-demo="new">새 공고 도착</button>
@@ -725,6 +770,8 @@ img{display:block}
 
 <div class="sheet" id="sheet-act" role="dialog" aria-modal="true" aria-labelledby="act-t"></div>
 
+<div class="sheet" id="sheet-live" role="dialog" aria-modal="true" aria-labelledby="live-t"></div>
+<div class="busy" id="busy" role="status"><img src="assets/topo_review.webp" alt=""><div><b>토뽀가 확인하는 중이에요</b><small id="busy-s">프로필과 공고를 조회하고 있어요</small></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 
@@ -732,7 +779,8 @@ img{display:block}
 /* ---------- 기본 ---------- */
 const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
-const TODAY = new Date(2026, 11, 21);           // 시연 기준일
+let LIVE = null, CUR = null, LS = null, OPPS = {}, LIVEPEND = null, liveCtx = null;   // 실시간 모드 상태 (아래 '실시간 모드' 참고)
+let TODAY = new Date(2026, 11, 21);           // 시연 기준일 (실시간 모드에서는 마지막 이벤트 시각)
 const DAY = 864e5;
 const D = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
 const key = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -741,7 +789,7 @@ const WD = ['일','월','화','수','목','금','토'];
 const md = s => { const d=D(s); return `${d.getMonth()+1}/${d.getDate()} (${WD[d.getDay()]})`; };
 const mdLong = s => { const d=D(s); return `${d.getMonth()+1}월 ${d.getDate()}일 (${WD[d.getDay()]})`; };
 const dday = s => { const n = Math.round((D(s)-TODAY)/DAY); return n===0 ? 'D-DAY' : n>0 ? 'D-'+n : '마감'; };
-const todayKey = key(TODAY);
+let todayKey = key(TODAY);
 
 /* ---------- 데이터 (나중에 API로 교체) ---------- */
 const state = {
@@ -833,6 +881,16 @@ function planShift(a, idx, newDate){
 }
 function nudgeHTML(where){
   const late=findLate();
+  if(late && LIVE){
+    const s=late.a.steps[late.i];
+    state.pendingNudge={ a:late.a.id, step:s };
+    return `<div class="nudge"><img src="assets/topo_comfort.webp" alt="">
+      <div><b>'${s.text}' 일정이 ${md(s.date)}까지였어요</b>
+      <p>${late.a.title} 준비 일정이에요. 제출일은 지키면서 남은 일정을 다시 짜 드릴까요? 바뀌는 날짜는 승인한 뒤에만 반영돼요.</p>
+      <div class="row"><button class="btn small yes" data-nudge="agent">조정안 받기</button>
+      <button class="btn small" data-nudge="done">이미 했어요</button>
+      ${where==='home'?'<button class="btn small" data-go="s-diary">캘린더 보기</button>':''}</div></div></div>`;
+  }
   if(late){
     const s=late.a.steps[late.i];
     const ch=planShift(late.a, late.i, add(todayKey,1));
@@ -854,6 +912,7 @@ function nudgeHTML(where){
 }
 document.addEventListener('click', e => {
   const b=e.target.closest('[data-nudge]'); if(!b) return;
+  if(LIVE){ liveNudge(b); return; }
   const p=state.pendingNudge; if(!p) return;
   const a=state.activities.find(x=>x.id===p.a);
   if(b.dataset.nudge==='move'){
@@ -907,6 +966,7 @@ $('#cal-prev').addEventListener('click', () => { view.m--; if(view.m<0){view.m=1
 $('#cal-next').addEventListener('click', () => { view.m++; if(view.m>11){view.m=0;view.y++;} renderCal(); });
 document.addEventListener('click', e => {
   const c=e.target.closest('[data-chk]'); if(!c) return;
+  if(LIVE){ liveStep(c); return; }
   const [id,i]=c.dataset.chk.split(':'); const a=state.activities.find(x=>x.id===id);
   a.steps[i].done=!a.steps[i].done; renderAll();
   if(a.steps[i].done) toast(`'${a.steps[i].text}' 완료`);
@@ -937,7 +997,7 @@ document.addEventListener('click', e => {
 
 /* ---------- 마이페이지 ---------- */
 function renderMy(){
-  $('#act-list').innerHTML = state.activities.map(a => {
+  $('#act-list').innerHTML = !state.activities.length ? '<p class="empty">지원 준비를 승인하면 여기에 모여요.</p>' : state.activities.map(a => {
     const done=a.steps.filter(s=>s.done).length, n=a.steps.length, late=a.steps.some(s=>!s.done&&!s.fixed&&s.date<todayKey);
     return `<button class="item" data-act="${a.id}"><span class="ic ${a.ic}">${a.kind==='공모전'?'공모':a.kind}</span>
       <span class="tx"><b>${a.title}</b><small>${late?'<span style="color:var(--danger)">밀린 일정 있음</span>, ':''}할 일 ${n}개 중 ${done}개 완료</small>
@@ -983,6 +1043,14 @@ function renderAct(){
       <form id="ask-form"><input id="ask-in" placeholder="예: 다음 주 월요일은 하루 종일 안 돼" aria-label="일정 조정 요청"><button>보내기</button></form>
       <div id="proposal"></div>
     </div>`;
+  if(LIVE){
+    $$('#sheet-act input[type=date]').forEach(i=>i.disabled=true);
+    const late=a.steps.some(s=>!s.done&&!s.fixed&&s.date<todayKey);
+    $('#sheet-act .ask').innerHTML = `<h4>토뽀에게 일정 조정 부탁하기</h4>
+      <p class="s">${late?'밀린 단계가 있어요. ':''}토뽀가 제출일을 지키는 선에서 새 날짜를 제안하고, 승인하면 캘린더에 반영돼요.</p>
+      <div class="row" style="margin-top:12px"><button class="btn small primary" style="flex:1" data-live-overdue="${a.id}">조정안 받기</button></div>
+      <p class="live-note">날짜는 토뽀의 제안을 승인해서만 바뀌어요. 완료 체크는 직접 할 수 있어요.</p>`;
+  }
 }
 function showProposal(a, ch, label){
   const box=$('#proposal');
@@ -1039,6 +1107,7 @@ $$('.reasons button').forEach(b => b.addEventListener('click', () => {
   b.classList.add('sel'); b.setAttribute('aria-checked','true'); $('#reject').disabled=false;
 }));
 $('#reject').addEventListener('click', () => {
+  if(LIVE){ liveDecline(); return; }
   const why=$('.reasons .sel').textContent; closeSheets();
   $('#pick').classList.add('hide');
   $('.bubble p').textContent='공모전은 잠시 쉬고,';
@@ -1097,7 +1166,259 @@ function renderAll(){
   $('#diary-nudge').innerHTML = nudgeHTML('diary');
   renderMore(); renderCal(); renderMy();
 }
-renderAll();
+/* ================= 실시간 모드: server.py가 있으면 실제 에이전트 결과로 화면을 그린다 ================= */
+const TOOL_KO = { save_application_draft:'자기소개서 초안 저장', create_application_plan:'준비 일정 저장',
+  add_application:'지원 관리 목록에 추가', update_career_plan:'취업 준비 계획 저장', reschedule_plan:'준비 일정 변경' };
+const EV_KO = { NEW_OPPORTUNITY:'새 공고', DEADLINE_APPROACHING:'마감 임박', SKILL_GAP_DETECTED:'부족한 역량',
+  USER_PROFILE_UPDATED:'스펙 변경', APPLICATION_RESULT:'지원 결과', DUPLICATE_EVENT:'중복 공고', PLAN_OVERDUE:'밀린 일정' };
+const VERD = { act:['v-rec','추천'], silent:['v-skip','알리지 않음'], hold:['v-hold','확인 요청'] };
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shortName = n => (n || '').replace('가상 지원자 ', '');
+const kindIc = k => k==='인턴' ? 'i' : k==='교육' ? 'a' : 'c';
+const kindShort = k => k==='공모전' ? '공모' : (k || '공고');
+const evOf = id => LIVE.events.find(e => e.event_id === id);
+const mdTime = iso => iso ? `${Number(iso.slice(5,7))}/${Number(iso.slice(8,10))} ${iso.slice(11,16)}` : '';
+
+async function api(path, body){
+  const r = await fetch(path, body === undefined ? {} : { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(j.detail || ('요청 실패 ' + r.status));
+  return j;
+}
+function busy(on, sub){ $('#busy').classList.toggle('on', on); if(sub) $('#busy-s').textContent = sub; }
+
+async function loadState(){
+  LS = await api('/api/state?user=' + CUR);
+  const first = LIVE.events.find(e => e.user_id === CUR);
+  const asOf = (LS.as_of || first?.occurred_at || new Date().toISOString()).slice(0,10);
+  TODAY = D(asOf); todayKey = asOf; sel = todayKey; view = { y:TODAY.getFullYear(), m:TODAY.getMonth() };
+  state.activities = LS.plans.filter(p => p.steps.length).map(p => ({
+    id: p.opportunity.opportunity_id, kind: p.opportunity.kind, ic: kindIc(p.opportunity.kind),
+    title: p.opportunity.title, org: p.opportunity.organization,
+    deadline: (p.opportunity.deadline || p.steps.find(s => s.fixed)?.date || p.steps[p.steps.length-1].date).slice(0,10),
+    steps: p.steps.map(s => ({ ...s })) }));
+  const planned = new Set(state.activities.map(a => a.id)), seen = new Set();
+  state.opps = [...LS.applications, ...LS.watchlist]
+    .filter(o => o.deadline && !planned.has(o.opportunity_id) && !seen.has(o.opportunity_id) && seen.add(o.opportunity_id))
+    .map(o => ({ id:o.opportunity_id, kind:kindShort(o.kind), ic:kindIc(o.kind), title:o.title, sub:o.organization,
+                 deadline:o.deadline.slice(0,10), interest:true }));
+  state.exams = [];
+  renderLive();
+  renderAll();
+}
+
+function renderLive(){
+  const p = LS.profile, name = shortName(p.name), logs = LS.logs;
+  const declined = new Set(LS.outcomes.filter(o => o.decision === 'declined').map(o => o.event.replace(/-declined$/, '')));
+  // 홈 말풍선: 가장 최근 추천
+  const lastAct = [...logs].reverse().find(r => r.decision === 'act' && !declined.has(r.event_id) && OPPS[r.opportunity_id]);
+  if(lastAct){
+    const o = OPPS[lastAct.opportunity_id];
+    $('.bubble p').textContent = `${name}님과 지금 맞는 ${o.kind || '공고'}은`;
+    $('.bubble h2').textContent = `${o.title}이에요!`;
+  } else if(logs.length && logs[logs.length-1].decision === 'hold'){
+    $('.bubble p').textContent = `${name}님, 추천하기 전에`;
+    $('.bubble h2').textContent = '확인하고 싶은 게 있어요';
+  } else {
+    $('.bubble p').textContent = `${name}님 공고를 지켜보는 중이에요`;
+    $('.bubble h2').textContent = logs.length ? '지금은 알릴 만한 공고가 없어요' : '마이페이지 > 시연 도구에서 이벤트를 보내 보세요';
+  }
+  // 홈 피드: 토뽀가 내린 판단 (최근 것부터)
+  $('#live-feed').innerHTML = `<div class="feed">${logs.length ? [...logs].reverse().map(r => feedCard(r, declined)).join('')
+    : `<div class="empty-feed"><img src="assets/topo_wave.webp" alt=""><p>아직 토뽀가 확인한 공고가 없어요. 새 공고가 오면 맞는 것만 골라서 알려드릴게요.</p></div>`}</div>`;
+  // 추천 기록
+  const cnt = k => logs.filter(r => r.decision === k).length;
+  $('#pane-rec').innerHTML = `<div class="rec-sum"><div><b>${logs.length}</b><small>확인한 이벤트</small></div>
+    <div><b>${cnt('act')}</b><small>추천</small></div><div><b>${cnt('silent')}</b><small>알리지 않음</small></div></div>
+    <div class="day-h">${cnt('hold') ? `확인 요청 ${cnt('hold')}건 포함` : '토뽀의 판단 기록'}</div>
+    <div class="log">${logs.length ? [...logs].reverse().map(logItem).join('') : '<p class="empty">아직 기록이 없어요.</p>'}</div>`;
+  $('.foot-note').textContent = `공고 정보는 각 기관의 모집 공고를 바탕으로 하며, 저장과 지원 준비는 ${name}님이 승인한 뒤에만 진행돼요.`;
+  // 마이페이지
+  $('.me b').textContent = p.name; $('.me small').textContent = `${p.facts?.school || ''} ${p.facts?.year ? p.facts.year + '학년' : '학년 미입력'}`;
+  $('.avatar').textContent = name.slice(0,1);
+  $('#st-skip').textContent = cnt('silent');
+  renderLiveTools(); renderLiveSpec();
+}
+
+function feedCard(r, declined){
+  const o = OPPS[r.opportunity_id] || {}, ev = evOf(r.event_id), [vc, vl] = VERD[r.decision] || ['v-skip', r.decision || '?'];
+  const msg = r.decision === 'silent' ? r.reason : (r.user_message || r.reason);
+  const appr = r.approval === 'approved' ? '승인해서 저장했어요' : r.approval === 'rejected' ? '거절해서 저장하지 않았어요' : '';
+  const canDecline = r.decision === 'act' && !declined.has(r.event_id) && !r.event_id.startsWith('L-');
+  return `<article class="fc fc-${r.decision}">
+    <div class="fc-h"><span class="verdict ${vc}">${vl}</span><span class="verdict v-plan">${EV_KO[ev?.type] || '이벤트'}</span><small>${r.event_id} ${mdTime(ev?.occurred_at)}</small></div>
+    <h3>${esc(o.title || r.opportunity_id)}</h3><p class="org">${esc(o.organization || '')}</p>
+    <p class="msg">${esc(msg)}</p>
+    ${r.question_to_user ? `<p class="q">${esc(r.question_to_user)}</p>` : ''}
+    ${appr ? `<p class="org" style="margin-top:8px">${appr}</p>` : ''}
+    ${declined.has(r.event_id) ? '<p class="org" style="margin-top:8px">관심 없다고 답했어요. 다음 추천에 반영돼요.</p>' : ''}
+    ${evidenceHTML(r)}
+    ${canDecline ? `<div class="row"><button class="btn small ghost" data-live-decline="${r.event_id}:${r.opportunity_id}">관심 없어요</button></div>` : ''}
+  </article>`;
+}
+function evidenceHTML(r){
+  const ev = (r.evidence || []).map(e => `<li><code>${esc(e.tool)}</code> ${esc(e.finding)}</li>`).join('');
+  const calls = (r.tool_calls || []).join(', ');
+  return `<details><summary>판단 근거 보기</summary><ul>${ev}<li>호출한 Tool: ${esc(calls || '없음')}</li></ul></details>`;
+}
+function logItem(r){
+  const o = OPPS[r.opportunity_id] || {}, ev = evOf(r.event_id), [vc, vl] = VERD[r.decision] || ['v-skip', r.decision];
+  const ap = r.approval === 'approved' ? '<span class="verdict v-ok">승인</span>' : r.approval === 'rejected' ? '<span class="verdict v-no">거절</span>' : '';
+  return `<div class="log-i"><time>${mdTime(ev?.occurred_at || r.logged_at)}</time><div>
+    <span class="verdict ${vc}">${vl}</span>${ap}<b>${esc(o.title || r.opportunity_id)}</b>
+    <p>${esc(r.reason)}</p>${evidenceHTML(r)}</div></div>`;
+}
+
+function renderLiveTools(){
+  const evs = LIVE.events;
+  $('#live-tools').innerHTML = `<p>사용자를 고르고 이벤트를 보내면 토뽀(Deep Agent)가 실제로 판단해요. 채점용 E01~E12는 순서대로 보내는 걸 추천해요.</p>
+    <div class="who">${LIVE.users.map(u => `<button class="${u.user_id===CUR?'on':''}" data-live-user="${u.user_id}">${esc(shortName(u.name))}</button>`).join('')}</div>
+    <div class="evlist">${evs.map(e => {
+      const o = OPPS[e.opportunity_id] || {}, u = LIVE.users.find(x => x.user_id === e.user_id);
+      return `<button class="evbtn" data-live-ev="${e.event_id}" ${LIVE.live ? '' : 'disabled'}><b>${e.event_id}</b>
+        <span>${EV_KO[e.type]} · ${esc(shortName(u?.name))}<small>${esc(o.title || e.opportunity_id)}</small></span>${e.done ? '<i>완료</i>' : ''}</button>`;
+    }).join('')}</div>
+    <div class="row" style="margin-top:10px"><button class="btn small" data-live-reset>처음 상태로 되돌리기</button></div>
+    ${LIVE.live ? '' : '<p class="live-note">.env에 ANTHROPIC_API_KEY가 없어서 지금은 조회만 할 수 있어요.</p>'}`;
+}
+
+function renderLiveSpec(){
+  let box = $('#live-spec');
+  if(!box){
+    $$('#s-spec > .fgroup, #s-spec .save-bar').forEach(el => el.classList.add('hide'));
+    box = document.createElement('div'); box.id = 'live-spec'; $('#s-spec').appendChild(box);
+  }
+  const p = LS.profile, f = p.facts || {};
+  const chips = (arr, cls='') => (arr && arr.length ? arr.map(t => `<span class="chip ${cls}">${esc(t)}</span>`).join('') : '<span class="chip">없음</span>');
+  box.innerHTML = `
+    <div class="fgroup"><h3>기본 정보</h3><div class="fbox">
+      <div class="frow"><span class="k">이름</span><span class="v">${esc(p.name)}</span></div>
+      <div class="frow"><span class="k">학교</span><span class="v">${esc(f.school || '미입력')}</span></div>
+      <div class="frow"><label for="lv-year">학년</label><input id="lv-year" inputmode="numeric" placeholder="미입력" value="${f.year ?? ''}"></div>
+      <div class="frow"><label for="lv-grad">졸업 예정일</label><input id="lv-grad" type="date" value="${esc(f.graduation_date || '')}"></div>
+    </div></div>
+    <div class="fgroup"><h3>희망 분야</h3><div class="fbox"><div class="chips">${chips(p.goals, 'sel')}</div></div></div>
+    <div class="fgroup"><h3>보유 기술과 자격증</h3><div class="fbox"><div class="chips">${chips(p.skills)}${chips(p.certificates)}</div></div></div>
+    <div class="fgroup"><h3>경험</h3><div class="fbox">${(p.projects || []).map(t => `<div class="exp"><b>${esc(t)}</b></div>`).join('') || '<div class="exp"><small>없음</small></div>'}</div></div>
+    <div class="fgroup"><h3>참여할 수 없는 기간</h3><div class="fbox">${p.unavailable === null ? '<div class="frow"><span class="k">일정 미입력</span></div>'
+      : (p.unavailable || []).map(b => `<div class="frow"><span class="k">${esc(b.reason)}</span><span class="v">${b.start} ~ ${b.end}</span></div>`).join('') || '<div class="frow"><span class="k">없음</span></div>'}</div>
+      <p class="help">이 기간과 겹치는 활동은 추천하지 않아요.</p></div>
+    <div class="save-bar"><button class="btn primary" id="lv-save">저장하고 토뽀에게 다시 확인받기</button></div>`;
+}
+
+async function liveRun(body){
+  busy(true, '프로필과 공고를 조회하고 있어요');
+  try { await afterRun(await api('/api/run', body)); }
+  catch(e){ toast(e.message); }
+  finally { busy(false); }
+}
+async function afterRun(r){
+  if(r.status === 'waiting_approval'){ showApproval(r); return; }
+  closeSheets();
+  CUR = r.event.user_id;
+  LIVE = await api('/api/meta'); OPPS = LIVE.opportunities;
+  await loadState();
+  goTab('s-home');
+  const d = r.log?.decision, o = OPPS[r.event.opportunity_id] || {};
+  if(d === 'act') banner(`토뽀: ${o.title}`, r.log.user_message || r.log.reason);
+  else if(d === 'hold') banner('토뽀가 확인하고 싶은 게 있어요', r.log.question_to_user || r.log.reason);
+  else banner('토뽀가 이번 건은 알리지 않았어요', r.log?.reason || '');
+}
+function showApproval(r){
+  LIVEPEND = r;
+  const o = OPPS[r.event.opportunity_id] || {};
+  const note = (r.final_text || '').replace(/```json[\s\S]*?```/g, '').trim();
+  $('#sheet-live').innerHTML = `<div class="grab"></div>
+    <div class="sheet-h"><img src="assets/topo_review.webp" alt=""><div><h3 id="live-t">이렇게 해 둘까요?</h3><p>${esc(o.title || '')}</p></div></div>
+    ${note ? `<p class="consent" style="background:#F6F8F7;color:var(--ink)">${esc(note).slice(0, 600)}</p>` : ''}
+    ${r.pending.map((p, i) => `<div class="ap"><h4>${TOOL_KO[p.name] || p.name}</h4>
+      <p>승인하면 저장돼요. 내용을 고친 뒤 승인할 수도 있어요.</p>
+      ${p.args.content !== undefined ? `<textarea data-ap="${i}" aria-label="${TOOL_KO[p.name]} 내용">${esc(p.args.content)}</textarea>`
+        : `<div class="ro">${esc(o.title || '')}을 지원 관리 목록에 넣어요</div>`}</div>`).join('')}
+    <p class="consent">지원서 제출은 ${esc(shortName(LIVE.users.find(u => u.user_id === r.event.user_id)?.name))}님이 직접 해요. 거절하면 아무것도 저장하지 않아요.</p>
+    <div class="acts"><button class="btn ghost" data-live-dec="reject">거절</button><button class="btn primary" data-live-dec="approve">승인하기</button></div>`;
+  openSheet('sheet-live');
+}
+async function liveDecide(kind){
+  const r = LIVEPEND; if(!r) return;
+  const choices = r.pending.map((p, i) => {
+    if(kind === 'reject') return { type:'reject', message:'사용자가 거절했어요' };
+    const ta = $(`[data-ap="${i}"]`);
+    return ta && ta.value !== p.args.content ? { type:'edit', args:{ content: ta.value } } : { type:'approve' };
+  });
+  closeSheets(); busy(true, kind === 'reject' ? '거절을 반영하고 있어요' : '승인한 내용을 저장하고 있어요');
+  try { await afterRun(await api('/api/decide', { thread_id: r.thread_id, choices })); }
+  catch(e){ toast(e.message); }
+  finally { busy(false); LIVEPEND = null; }
+}
+function overdueEvent(oppId){
+  return { event: { type:'PLAN_OVERDUE', user_id:CUR, opportunity_id:oppId, occurred_at: todayKey + 'T09:00:00+09:00', payload:{} } };
+}
+async function liveNudge(b){
+  const p = state.pendingNudge; if(!p) return;
+  if(b.dataset.nudge === 'agent') return liveRun(overdueEvent(p.a));
+  try { await api('/api/step', { user:CUR, opp:p.a, step_id:p.step.step_id, done:true }); toast('완료로 표시했어요'); await loadState(); }
+  catch(e){ toast(e.message); }
+}
+async function liveStep(c){
+  const [id, i] = c.dataset.chk.split(':'); const a = state.activities.find(x => x.id === id); const s = a.steps[i];
+  try {
+    await api('/api/step', { user:CUR, opp:id, step_id:s.step_id, done:!s.done });
+    await loadState(); if($('#sheet-act').classList.contains('on')) renderAct();
+    if(!s.done) toast(`'${s.text}' 완료`);
+  } catch(e){ toast(e.message); }
+}
+async function liveDecline(){
+  const why = $('.reasons .sel')?.textContent; if(!why || !liveCtx) return;
+  closeSheets();
+  try { await api('/api/decline', { event_id:liveCtx.event_id, user:CUR, opp:liveCtx.opp, reason:why }); toast('다음 추천에 반영할게요'); await loadState(); }
+  catch(e){ toast(e.message); }
+}
+
+document.addEventListener('click', async e => {
+  if(!LIVE) return;
+  const u = e.target.closest('[data-live-user]'); if(u){ CUR = u.dataset.liveUser; await loadState(); return; }
+  const ev = e.target.closest('[data-live-ev]'); if(ev){ return liveRun({ event_id: ev.dataset.liveEv }); }
+  const d = e.target.closest('[data-live-dec]'); if(d){ return liveDecide(d.dataset.liveDec); }
+  const o = e.target.closest('[data-live-overdue]'); if(o){ closeSheets(); return liveRun(overdueEvent(o.dataset.liveOverdue)); }
+  const dc = e.target.closest('[data-live-decline]'); if(dc){
+    const [event_id, opp] = dc.dataset.liveDecline.split(':'); liveCtx = { event_id, opp };
+    $$('.reasons button').forEach(x => { x.classList.remove('sel'); x.setAttribute('aria-checked','false'); }); $('#reject').disabled = true;
+    openSheet('sheet-no'); return;
+  }
+  if(e.target.closest('[data-live-reset]')){
+    try { await api('/api/reset', {}); LIVE = await api('/api/meta'); OPPS = LIVE.opportunities; await loadState(); toast('처음 상태로 되돌렸어요'); }
+    catch(err){ toast(err.message); }
+    return;
+  }
+  if(e.target.id === 'lv-save'){
+    const f = {}, y = $('#lv-year').value.trim(), g = $('#lv-grad').value;
+    if(y) f.year = Number(y); if(g) f.graduation_date = g;
+    if(!Object.keys(f).length) return toast('바꿀 내용을 입력해 주세요');
+    try {
+      // 최근 '확인 요청'한 공고가 있으면, 바뀐 스펙으로 그 공고를 다시 판단한다 (USER_PROFILE_UPDATED)
+      const hold = [...LS.logs].reverse().find(r => r.decision === 'hold');
+      if(hold && LIVE.live){
+        await liveRun({ event: { type:'USER_PROFILE_UPDATED', user_id:CUR, opportunity_id:hold.opportunity_id,
+                                 occurred_at: todayKey + 'T09:00:00+09:00', payload:{ facts_patch:f } } });
+      } else {
+        await api('/api/profile', { user:CUR, changes:{ facts:f } }); toast('저장했어요'); await loadState();
+      }
+    } catch(err){ toast(err.message); }
+  }
+});
+
+async function boot(){
+  renderAll();
+  if(!location.protocol.startsWith('http')) return;          // 파일로 열면 예시 데이터 화면
+  try { LIVE = await api('/api/meta'); } catch(e){ LIVE = null; return; }
+  $$('.mock-only').forEach(el => el.classList.add('hide'));
+  $('#live-feed').classList.remove('hide'); $('#live-tools').classList.remove('hide');
+  OPPS = LIVE.opportunities; CUR = LIVE.users[0].user_id;
+  await loadState();
+  if(!LIVE.live) toast('API 키가 없어서 조회만 할 수 있어요');
+}
+boot();
 </script>
 </body>
 </html>

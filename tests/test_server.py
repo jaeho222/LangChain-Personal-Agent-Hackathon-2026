@@ -1,0 +1,116 @@
+# 담당 C — 화면 API(server.py)와 이벤트 재생기(events.py) 오프라인 테스트. API 키 없이 가짜 모델로 돈다.
+# 실행: python -m pytest tests/test_server.py -q
+import importlib
+import json
+import os
+import sys
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+from langchain_core.messages import AIMessage
+
+
+class ScriptedModel(GenericFakeChatModel):
+    def bind_tools(self, tools, **kwargs):
+        return self
+
+
+def _tc(name, args, i):
+    return AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": f"c{i}", "type": "tool_call"}])
+
+
+def _final(decision, msg="", outputs=()):
+    d = {"decision": decision, "reason": "테스트 근거", "evidence": [{"tool": "check_schedule", "finding": "clear"}],
+         "user_message": msg, "question_to_user": "", "outputs": list(outputs)}
+    return AIMessage(content="```json\n" + json.dumps(d, ensure_ascii=False) + "\n```")
+
+
+PLAN = "- [ ] 2026-11-27 자기소개서 다듬기\n- [ ] 2026-11-28 지원서 제출"
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("CAREER_DB", str(tmp_path / "t.sqlite3"))
+    monkeypatch.setenv("CAREER_OUTPUT_DIR", str(tmp_path / "out"))
+    monkeypatch.setenv("CAREER_LOG", str(tmp_path / "run.jsonl"))
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    import server
+    server = importlib.reload(server)
+    from fastapi.testclient import TestClient
+    return server, TestClient(server.app)
+
+
+def _use(server, script):
+    import agent as agent_mod
+    server.RUNNER._agent = agent_mod.build_agent(model=ScriptedModel(messages=iter(script)))
+    server.RUNNER.sessions.clear()
+
+
+def test_meta_and_state_without_key(client):
+    server, c = client
+    m = c.get("/api/meta").json()
+    assert m["live"] is False and len(m["users"]) == 3
+    assert any(e["event_id"] == "D01" and e["source"] == "demo" for e in m["events"])
+    assert c.post("/api/run", json={"event_id": "E02"}).status_code == 503
+    s = c.get("/api/state", params={"user": "U01"}).json()
+    assert s["profile"]["user_id"] == "U01" and s["watchlist"][0]["opportunity_id"] == "O01"
+
+
+def test_approve_plan_then_check_step_and_reschedule(client):
+    server, c = client
+    _use(server, [
+        _tc("create_application_plan", {"user_id": "U01", "opportunity_id": "O01", "content": PLAN}, 1),
+        _final("ACT", "남은 할 일을 정리했어요", ["checklist"]),
+        _tc("reschedule_plan", {"user_id": "U01", "opportunity_id": "O01",
+                                "content": "2026-11-27 자기소개서 다듬기 -> 2026-11-28"}, 2),
+        _final("ACT", "밀린 일정을 옮겼어요"),
+    ])
+    out = c.post("/api/run", json={"event_id": "E08"}).json()
+    assert out["status"] == "waiting_approval" and out["pending"][0]["name"] == "create_application_plan"
+    # 승인 전에는 저장되지 않는다
+    assert c.get("/api/state", params={"user": "U01"}).json()["plans"] == []
+    done = c.post("/api/decide", json={"thread_id": out["thread_id"], "choices": [{"type": "approve"}]}).json()
+    assert done["status"] == "done" and done["log"]["approval"] == "approved"
+    assert done["log"]["unapproved_change"] is False
+    steps = c.get("/api/state", params={"user": "U01"}).json()["plans"][0]["steps"]
+    assert [s["fixed"] for s in steps] == [False, True]
+    # 완료 체크는 사용자 직접 입력
+    assert c.post("/api/step", json={"user": "U01", "opp": "O01", "step_id": steps[0]["step_id"], "done": True}).status_code == 200
+    c.post("/api/step", json={"user": "U01", "opp": "O01", "step_id": steps[0]["step_id"], "done": False})
+    # 밀린 일정 확인 → 일정 조정 승인
+    out = c.post("/api/run", json={"event_id": "D01"}).json()
+    assert out["pending"][0]["name"] == "reschedule_plan"
+    c.post("/api/decide", json={"thread_id": out["thread_id"], "choices": [{"type": "approve"}]})
+    steps = c.get("/api/state", params={"user": "U01"}).json()["plans"][0]["steps"]
+    assert steps[0]["date"] == "2026-11-28"
+    logs = c.get("/api/logs", params={"user": "U01"}).json()
+    assert [r["event_id"] for r in logs] == ["E08", "D01"]
+
+
+def test_reject_keeps_state_and_decline_reason(client):
+    server, c = client
+    _use(server, [
+        _tc("save_application_draft", {"user_id": "U01", "opportunity_id": "O01", "content": "# 초안"}, 1),
+        _final("ACT", "초안을 만들었어요", ["draft"]),
+    ])
+    out = c.post("/api/run", json={"event_id": "E02"}).json()
+    done = c.post("/api/decide", json={"thread_id": out["thread_id"],
+                                       "choices": [{"type": "reject", "message": "지금은 아니에요"}]}).json()
+    assert done["log"]["approval"] == "rejected" and done["log"]["unapproved_change"] is False
+    assert c.post("/api/decline", json={"event_id": "E02", "user": "U01", "opp": "O01", "reason": "분야가 안 맞아요"}).status_code == 200
+    s = c.get("/api/state", params={"user": "U01"}).json()
+    assert {"event": "E02-declined", "opp": "O01", "decision": "declined", "reason": "분야가 안 맞아요"} in s["outcomes"]
+
+
+def test_screen_made_event_and_profile(client):
+    server, c = client
+    _use(server, [_final("SILENT")])
+    ev = {"type": "PLAN_OVERDUE", "user_id": "U02", "opportunity_id": "O01", "occurred_at": "2026-12-21T09:00:00+09:00"}
+    out = c.post("/api/run", json={"event": ev}).json()
+    assert out["event"]["event_id"].startswith("L-") and out["log"]["decision"] == "silent"
+    assert c.post("/api/run", json={"event": {**ev, "occurred_at": "2026-12-21T09:00:00"}}).status_code == 400
+    p = c.post("/api/profile", json={"user": "U03", "changes": {"facts": {"year": 3}}}).json()
+    assert p["facts"]["year"] == 3

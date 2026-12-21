@@ -1,0 +1,214 @@
+# 담당 C · UI & 이벤트 — 화면용 API 서버 (FastAPI)
+# 실행:  uvicorn server:app --port 8000   →  http://localhost:8000
+# 화면(static/index.html)은 이 서버가 있으면 실제 에이전트 결과를, 없으면 내장 예시 데이터를 보여 준다.
+#
+# 엔드포인트 (노션 "(중요*)파일 형식" 10번)
+#   GET  /api/meta                 실시간 실행 가능 여부, 사용자 목록, 재생할 이벤트 목록
+#   GET  /api/state?user=U01       사용자 프로필, 관심·지원 공고, 준비 일정, 판단 기록
+#   POST /api/run        {event_id} 또는 {event}   이벤트 실행 → 판단 또는 승인 대기
+#   POST /api/decide     {thread_id, choices}       승인 / 수정 / 거절 후 이어서 실행
+#   POST /api/step       {user, opp, step_id, done} 준비 일정 완료 체크 (사용자 직접 입력)
+#   POST /api/decline    {event_id, user, opp, reason}  추천 자체를 "관심 없어요"
+#   POST /api/profile    {user, changes}            스펙 저장 (database.update_user_profile)
+#   GET  /api/logs?user=U01         평가 로그(JSONL) 내용
+#   POST /api/reset                 DB와 로그를 처음 상태로 (시연 다시 찍을 때)
+import json
+import os
+import uuid
+from pathlib import Path
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+load_dotenv()
+
+ROOT = Path(__file__).resolve().parent
+
+
+def _fresh_run_dir():
+    """시연용 DB·출력·로그를 runs/<id>/에 새로 만든다. CAREER_DB를 직접 지정했으면 그대로 쓴다."""
+    if os.getenv("CAREER_DB_FIXED"):
+        return
+    run = ROOT / "runs" / uuid.uuid4().hex[:8]
+    run.mkdir(parents=True, exist_ok=True)
+    os.environ["CAREER_DB"] = str(run / "career.sqlite3")
+    os.environ["CAREER_OUTPUT_DIR"] = str(run / "outputs")
+    os.environ["CAREER_LOG"] = str(run / "run.jsonl")
+
+
+if not os.getenv("CAREER_DB"):
+    _fresh_run_dir()
+else:
+    os.environ["CAREER_DB_FIXED"] = "1"
+
+import database  # noqa: E402
+import events  # noqa: E402
+import logger  # noqa: E402
+
+database.init_db()
+app = FastAPI(title="토뽀 API")
+RUNNER = events.EventRunner()
+
+
+def live() -> bool:
+    return bool(os.getenv("ANTHROPIC_API_KEY")) or RUNNER._agent is not None
+
+
+def _users():
+    with database.connection() as db:
+        return [json.loads(r["body"]) for r in db.execute("SELECT body FROM users ORDER BY id")]
+
+
+def _opps():
+    with database.connection() as db:
+        return {r["id"]: json.loads(r["body"]) for r in db.execute("SELECT id, body FROM opportunities")}
+
+
+def _opp_card(o: dict) -> dict:
+    keys = ("opportunity_id", "organization", "title", "kind", "goal", "deadline", "windows",
+            "required_skills", "preferred_skills", "source_url", "documents")
+    return {k: o.get(k) for k in keys}
+
+
+@app.get("/api/meta")
+def meta():
+    done = {r["event_id"] for r in logger.read()}
+    evs = [{**e, "done": e["event_id"] in done} for e in events.load_events()]
+    return {"live": live(), "users": [{"user_id": u["user_id"], "name": u["name"]} for u in _users()],
+            "events": evs, "opportunities": {k: _opp_card(v) for k, v in _opps().items()}}
+
+
+@app.get("/api/state")
+def state(user: str):
+    opps = _opps()
+    with database.connection() as db:
+        try:
+            profile = database.fetch(db, "users", user)
+        except KeyError:
+            raise HTTPException(404, "없는 사용자")
+        applied = [r["opp"] for r in db.execute("SELECT opp FROM applications WHERE user=?", (user,))]
+        plan_opps = [r["opp"] for r in db.execute("SELECT DISTINCT opp FROM plan_steps WHERE user=?", (user,))]
+        plans = [{"opportunity": _opp_card(opps[o]), "steps": database.plan_steps(db, user, o)} for o in plan_opps]
+        outcomes = [dict(r) for r in db.execute(
+            "SELECT o.event, o.opp, o.decision, r.reason FROM outcomes o LEFT JOIN outcome_reasons r "
+            "ON r.event=o.event AND r.user=o.user AND r.opp=o.opp WHERE o.user=? ORDER BY o.rowid", (user,))]
+    logs = logger.read(user)
+    ran = {e["event_id"]: e for e in events.load_events()}
+    as_of = max((ran[r["event_id"]]["occurred_at"] for r in logs if r["event_id"] in ran), default=None)
+    return {"profile": profile, "applications": [_opp_card(opps[o]) for o in applied],
+            "watchlist": [_opp_card(opps[o]) for o in profile.get("watchlist", []) if o in opps],
+            "plans": plans, "outcomes": outcomes, "logs": logs, "as_of": as_of}
+
+
+class RunBody(BaseModel):
+    event_id: str | None = None
+    event: dict | None = None
+
+
+@app.post("/api/run")
+def run(body: RunBody):
+    if not live():
+        raise HTTPException(503, ".env에 ANTHROPIC_API_KEY가 없어서 에이전트를 실행할 수 없어요")
+    if body.event_id:
+        ev = next((e for e in events.load_events() if e["event_id"] == body.event_id), None)
+        if ev is None:
+            raise HTTPException(404, "없는 이벤트")
+    elif body.event:
+        # 화면에서 만든 이벤트(예: 밀린 일정 확인 요청). ID가 채점용과 겹치지 않게 L- 접두사를 붙인다.
+        ev = {**body.event, "event_id": "L-" + uuid.uuid4().hex[:6]}
+    else:
+        raise HTTPException(400, "event_id 또는 event가 필요해요")
+    try:
+        return _clean(RUNNER.start(ev))
+    except (ValueError, KeyError) as e:
+        raise HTTPException(400, str(e))
+
+
+class DecideBody(BaseModel):
+    thread_id: str
+    choices: list[dict]
+
+
+@app.post("/api/decide")
+def decide(body: DecideBody):
+    try:
+        return _clean(RUNNER.decide(body.thread_id, body.choices))
+    except (ValueError, KeyError, PermissionError) as e:
+        raise HTTPException(400, str(e))
+
+
+class StepBody(BaseModel):
+    user: str
+    opp: str
+    step_id: int
+    done: bool
+
+
+@app.post("/api/step")
+def step(body: StepBody):
+    try:
+        database.set_step_done(body.user, body.opp, body.step_id, body.done)
+    except KeyError:
+        raise HTTPException(404, "없는 단계")
+    return {"ok": True}
+
+
+class DeclineBody(BaseModel):
+    event_id: str
+    user: str
+    opp: str
+    reason: str
+
+
+@app.post("/api/decline")
+def decline(body: DeclineBody):
+    # 판단(act) 기록과 겹치지 않게 같은 이벤트의 "관심 없어요"는 별도 키로 남긴다.
+    try:
+        database.record_outcome(body.event_id + "-declined", body.user, body.opp, "declined", reason=body.reason)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True}
+
+
+class ProfileBody(BaseModel):
+    user: str
+    changes: dict
+
+
+@app.post("/api/profile")
+def profile(body: ProfileBody):
+    try:
+        return database.update_user_profile(body.user, body.changes)
+    except (ValueError, KeyError) as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/logs")
+def logs(user: str | None = None):
+    return logger.read(user)
+
+
+@app.post("/api/reset")
+def reset():
+    if os.getenv("CAREER_DB_FIXED"):
+        raise HTTPException(400, "CAREER_DB를 직접 지정한 경우에는 초기화하지 않아요")
+    _fresh_run_dir()
+    database.init_db()
+    RUNNER.sessions.clear()
+    return {"ok": True}
+
+
+def _clean(view: dict) -> dict:
+    """LangChain 객체가 섞이지 않게 JSON으로 보낼 수 있는 값만 남긴다."""
+    return json.loads(json.dumps(view, ensure_ascii=False, default=str))
+
+
+@app.get("/")
+def index():
+    return FileResponse(ROOT / "static" / "index.html")
+
+
+app.mount("/assets", StaticFiles(directory=ROOT / "static" / "assets"), name="assets")
