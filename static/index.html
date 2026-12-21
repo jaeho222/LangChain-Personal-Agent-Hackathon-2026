@@ -707,7 +707,7 @@ img{display:block}
   </div>
 
   <div class="sec">
-    <div class="sec-t"><h3>시연 도구</h3></div>
+    <div class="sec-t"><h3>시연 도구(시연용)</h3></div>
     <div id="live-tools" class="demo hide"></div>
     <div class="demo mock-only">
       <p>이벤트를 보내면 홈, 캘린더, 추천 기록에 러비의 판단이 바로 반영돼요.</p>
@@ -1270,12 +1270,12 @@ function renderLive(){
     $('.bubble h2').textContent = '확인하고 싶은 게 있어요';
   } else {
     $('.bubble p').textContent = `${name}님 공고를 지켜보는 중이에요`;
-    $('.bubble h2').textContent = logs.length ? '지금은 알릴 만한 공고가 없어요' : '마이페이지 > 시연 도구에서 이벤트를 보내 보세요';
+    $('.bubble h2').textContent = '지금은 새 소식이 없어요';
   }
   // 홈 피드: 러비가 내린 판단 (최근 것부터)
   const waiting = (LS.pending || []).map(pendingCard).join('');
   $('#live-feed').innerHTML = `<div class="feed">${waiting}${logs.length ? [...logs].reverse().map(r => feedCard(r, declined)).join('')
-    : waiting ? '' : `<div class="empty-feed"><img src="assets/topo_wave.webp" alt=""><p>아직 러비가 확인한 공고가 없어요. 새 공고가 오면 맞는 것만 골라서 알려드릴게요.</p></div>`}</div>`;
+    : waiting ? '' : `<div class="empty-feed"><img src="assets/topo_wave.webp" alt=""><p>새 공고가 올라오면 러비가 먼저 살펴보고, 잘 맞는 것만 골라서 알려드릴게요.</p></div>`}</div>`;
   // 추천 기록
   const cnt = k => logs.filter(r => r.decision === k).length;
   $('#pane-rec').innerHTML = `<div class="rec-sum"><div><b>${logs.length}</b><small>확인한 이벤트</small></div>
@@ -1347,17 +1347,7 @@ function logItem(r){
 }
 
 function renderLiveTools(){
-  const evs = LIVE.events;
-  $('#live-tools').innerHTML = `<p>공고 패킷을 보내면 러비(Deep Agent)가 혼자 판단하고, 잘 맞을 때만 배너로 알려요. 터미널에서 <b>python send_event.py E02</b>로도 보낼 수 있어요. 채점용 E01~E12는 순서대로 보내 주세요.</p>
-    <div class="who">${LIVE.users.map(u => `<button class="${u.user_id===CUR?'on':''}" data-live-user="${u.user_id}">${esc(shortName(u.name))}</button>`).join('')}</div>
-    <div class="evlist">${evs.map(e => {
-      const o = OPPS[e.opportunity_id] || {}, u = LIVE.users.find(x => x.user_id === e.user_id);
-      return `<button class="evbtn" data-live-ev="${e.event_id}" ${LIVE.live ? '' : 'disabled'}><b>${e.event_id}</b>
-        <span>${EV_KO[e.type]} · ${esc(shortName(u?.name))}<small>${esc(o.title || e.opportunity_id)}</small></span>${e.done ? '<i>완료</i>' : ''}</button>`;
-    }).join('')}</div>
-    <div class="row" style="margin-top:10px"><button class="btn small" data-live-reset>처음 상태로 되돌리기</button></div>
-    <p class="live-note">채점용 기록: ${esc(LIVE.log_path || '')}</p>
-    ${LIVE.live ? '' : '<p class="live-note">.env에 ANTHROPIC_API_KEY가 없어서 지금은 조회만 할 수 있어요.</p>'}`;
+  $('#live-tools').innerHTML = `<div class="who" style="margin:0">${LIVE.users.map(u => `<button class="${u.user_id===CUR?'on':''}" data-live-user="${u.user_id}">${esc(shortName(u.name))}</button>`).join('')}</div>`;
 }
 
 function renderLiveSpec(){
