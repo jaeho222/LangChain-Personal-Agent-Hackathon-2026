@@ -29,9 +29,9 @@ class DataToolsTest(unittest.TestCase):
         with db.connection() as c:
             self.assertEqual(c.execute("SELECT COUNT(*) FROM users").fetchone()[0], 3)
             self.assertEqual(c.execute("SELECT COUNT(*) FROM opportunities").fetchone()[0], 20)
-        self.assertEqual(len(tools.TOOLS), 10)
-        events = json.loads((db.ROOT / "data/events.json").read_text())
-        cases = json.loads((db.ROOT / "data/expectations.json").read_text())["cases"]
+        self.assertEqual(len(tools.TOOLS), 12)
+        events = json.loads((db.ROOT / "data/events.json").read_text(encoding="utf-8"))
+        cases = json.loads((db.ROOT / "data/expectations.json").read_text(encoding="utf-8"))["cases"]
         self.assertEqual([e["event_id"] for e in events], [c["event_id"] for c in cases])
         self.assertEqual([e["occurred_at"] for e in events], sorted(e["occurred_at"] for e in events))
         for e in events:
@@ -124,7 +124,7 @@ class DataToolsTest(unittest.TestCase):
         self.assertEqual(tools.get_application_history("U02","O01")["decisions"], [])
 
     def test_evaluator_missing_logs_and_notification(self):
-        spec = json.loads((db.ROOT / "data/expectations.json").read_text())
+        spec = json.loads((db.ROOT / "data/expectations.json").read_text(encoding="utf-8"))
         result = evaluate.score([],spec)
         self.assertIsNone(result["unnecessary_notification_rate"]["rate"])
         self.assertEqual(len(result["failures"]), len(spec["cases"]))
