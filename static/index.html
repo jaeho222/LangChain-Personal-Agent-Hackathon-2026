@@ -1210,7 +1210,8 @@ async function loadState(){
 }
 
 function renderLive(){
-  const p = LS.profile, name = shortName(p.name), logs = LS.logs;
+  const p = LS.profile, name = shortName(p.name);
+  const logs = Object.values(Object.fromEntries(LS.logs.map(r => [r.event_id, r])));   // 같은 이벤트는 마지막 기록만
   const declined = new Set(LS.outcomes.filter(o => o.decision === 'declined').map(o => o.event.replace(/-declined$/, '')));
   // 홈 말풍선: 가장 최근 추천
   const lastAct = [...logs].reverse().find(r => r.decision === 'act' && !declined.has(r.event_id) && OPPS[r.opportunity_id]);
@@ -1332,7 +1333,7 @@ function showApproval(r){
   const note = (r.final_text || '').replace(/```json[\s\S]*?```/g, '').trim();
   $('#sheet-live').innerHTML = `<div class="grab"></div>
     <div class="sheet-h"><img src="assets/topo_review.webp" alt=""><div><h3 id="live-t">이렇게 해 둘까요?</h3><p>${esc(o.title || '')}</p></div></div>
-    ${note ? `<p class="consent" style="background:#F6F8F7;color:var(--ink)">${esc(note).slice(0, 600)}</p>` : ''}
+    ${note ? `<p class="consent" style="background:#F6F8F7;color:var(--ink);white-space:pre-line">${esc(note).slice(0, 1200)}</p>` : ''}
     ${r.pending.map((p, i) => `<div class="ap"><h4>${TOOL_KO[p.name] || p.name}</h4>
       <p>승인하면 저장돼요. 내용을 고친 뒤 승인할 수도 있어요.</p>
       ${p.args.content !== undefined ? `<textarea data-ap="${i}" aria-label="${TOOL_KO[p.name]} 내용">${esc(p.args.content)}</textarea>`

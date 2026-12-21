@@ -116,6 +116,12 @@ def run(body: RunBody):
         ev = next((e for e in events.load_events() if e["event_id"] == body.event_id), None)
         if ev is None:
             raise HTTPException(404, "없는 이벤트")
+        # 같은 이벤트를 두 번 실행하면 판단 카드와 평가 로그가 중복된다
+        pending = RUNNER.waiting(ev["event_id"])
+        if pending:
+            return _clean(pending)
+        if any(r["event_id"] == ev["event_id"] for r in logger.read()):
+            raise HTTPException(409, f"{ev['event_id']}은 이미 실행했어요. 다시 하려면 '처음 상태로 되돌리기'를 눌러 주세요")
     elif body.event:
         # 화면에서 만든 이벤트(예: 밀린 일정 확인 요청). ID가 채점용과 겹치지 않게 L- 접두사를 붙인다.
         ev = {**body.event, "event_id": "L-" + uuid.uuid4().hex[:6]}
