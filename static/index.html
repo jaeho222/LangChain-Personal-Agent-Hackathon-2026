@@ -1432,7 +1432,7 @@ function notify(it){
   if(v.status === 'waiting_approval'){
     const first = v.pending[0]?.name;
     unread++; renderBell();
-    push(`잘 맞는 공고예요: ${o.title}`, `눌러서 ${ACT_LABEL[first] || '확인하기'}`, { action: () => { goTab('s-home'); showApproval(v); } });
+    push(`잘 맞는 공고예요: ${o.title}`, `눌러서 ${ACT_LABEL[first] || '확인하기'}`, { action: () => { goTab('s-home'); showApproval(v); }, hideAfter:12000 });
   } else if(d === 'act'){
     unread++; renderBell();
     push(`러비가 정리했어요: ${o.title}`, v.log.user_message || v.log.reason, { action: () => goTab('s-home'), hideAfter:9000 });
@@ -1451,6 +1451,7 @@ async function afterRun(r){
   toast(r.log?.approval === 'approved' ? '승인한 내용을 저장했어요' : r.log?.approval === 'rejected' ? '아무것도 저장하지 않았어요' : '반영했어요');
 }
 function showApproval(r){
+  $('#push').classList.remove('on');
   if(DECIDING.has(r.thread_id)){ toast('처리 중이에요. 잠시만 기다려 주세요'); return; }
   LIVEPEND = r;
   const o = OPPS[r.event.opportunity_id] || {};
