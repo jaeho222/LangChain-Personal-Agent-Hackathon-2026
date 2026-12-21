@@ -24,6 +24,10 @@ export PYTHONUTF8=1           # 윈도우만 (PowerShell: $env:PYTHONUTF8=1)
 
 ### 1. 화면으로 실행 (시연)
 
+**가장 쉬운 방법**: 윈도우는 `start.bat`, 맥은 `start.sh`를 더블클릭하면 서버가 켜지고 브라우저가 열립니다. (처음 한 번은 패키지 설치 때문에 조금 걸려요. `.env`에 API 키를 넣어야 이벤트를 실행할 수 있어요.)
+
+직접 실행하려면:
+
 ```bash
 uvicorn server:app --port 8000
 ```
