@@ -28,7 +28,7 @@ class DataToolsTest(unittest.TestCase):
         db.init_db()
         with db.connection() as c:
             self.assertEqual(c.execute("SELECT COUNT(*) FROM users").fetchone()[0], 3)
-            self.assertEqual(c.execute("SELECT COUNT(*) FROM opportunities").fetchone()[0], 15)
+            self.assertEqual(c.execute("SELECT COUNT(*) FROM opportunities").fetchone()[0], 20)
         self.assertEqual(len(tools.TOOLS), 12)
         events = json.loads((db.ROOT / "data/events.json").read_text(encoding="utf-8"))
         cases = json.loads((db.ROOT / "data/expectations.json").read_text(encoding="utf-8"))["cases"]
