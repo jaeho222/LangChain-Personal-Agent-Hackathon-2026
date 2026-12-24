@@ -1,0 +1,52 @@
+x-backend: &backend
+  build: { context: ./backend, target: api }
+  environment: &env
+    DATABASE_URL: postgresql+psycopg://lovvy:lovvy@db:5432/lovvy
+    DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-1.0}
+    DEMO_MODE: ${DEMO_MODE:-true}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: lovvy, POSTGRES_PASSWORD: lovvy, POSTGRES_DB: lovvy }
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lovvy"]
+      interval: 2s
+      retries: 30
+
+  migrate:
+    <<: *backend
+    command: sh -c "alembic upgrade head && python -m app.seed"
+    depends_on: { db: { condition: service_healthy } }
+
+  # 화면이 부르는 API. 모델 키도 에이전트 의존성도 없다.
+  api:
+    <<: *backend
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/health')"]
+      interval: 3s
+      retries: 20
+
+  worker:
+    <<: *backend
+    build: { context: ./backend, target: worker }
+    environment:
+      <<: *env
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CAREER_AGENT_MODEL: ${CAREER_AGENT_MODEL:-claude-sonnet-5-6}
+      LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+      LANGSMITH_PROJECT: ${LANGSMITH_PROJECT:-lovvy}
+    restart: unless-stopped
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  web:
+    build: ./frontend
+    environment: { API_URL: "http://api:8000" }
+    ports: ["127.0.0.1:${PORT:-3000}:3000"]
+    depends_on: { api: { condition: service_healthy } }
+
+volumes:
+  db:

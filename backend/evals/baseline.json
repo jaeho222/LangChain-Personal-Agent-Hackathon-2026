@@ -1,0 +1,9 @@
+{
+  "decision_accuracy": 1.0,
+  "intervention_recall": 1.0,
+  "successful_required_calls": 1.0,
+  "completed_cases": 1.0,
+  "personalization": 1.0,
+  "unnecessary_notification_rate": 0.0,
+  "unapproved_change_rate": 0.0
+}

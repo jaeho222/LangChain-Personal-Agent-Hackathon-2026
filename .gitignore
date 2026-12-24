@@ -1,12 +1,18 @@
+# 비밀키
 .env
+*.key
+
+# 프론트
+node_modules/
+.next/
+
+# 파이썬
 __pycache__/
-*.pyc
-.venv/
 venv/
-*.db
-*.sqlite3
-logs/*.json
-logs/*.jsonl
+.venv/
+*.pyc
+*.egg-info/
+build/
+.ruff_cache/
+.pytest_cache/
 .DS_Store
-.streamlit/secrets.toml
-runs/

@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+/* 초록은 "조건이 맞음"과 "저장하는 버튼"에만 쓴다. 분홍은 "아직 모름, 답이 필요함"에만 쓴다.
+   러비가 한 말은 Gowun Dodum, 나머지는 Pretendard. */
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#ffffff, #131a16);
+  --panel: light-dark(#eff4f0, #1c2520);
+  --ink: light-dark(#18211c, #e9f0eb);
+  --mute: light-dark(#57645c, #a2b0a7);
+  --line: light-dark(#d5ded8, #334039);
+  --leaf: light-dark(#4fa64e, #63b95f);
+  --leaf-ink: light-dark(#1d6b36, #8bd68a);
+  --go: light-dark(#1d6b36, #2f7d47);
+  --ask: light-dark(#e58aa0, #d9788f);
+  --ask-ink: light-dark(#a3304d, #f3a5b6);
+  --ask-panel: light-dark(#fdf0f3, #2d1f23);
+}
+
+@theme inline {
+  --font-sans: "Pretendard Variable", system-ui, sans-serif;
+  --font-voice: "Gowun Dodum", "Pretendard Variable", sans-serif;
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-line: var(--line);
+  --color-leaf: var(--leaf);
+  --color-leaf-ink: var(--leaf-ink);
+  --color-go: var(--go);
+  --color-ask: var(--ask);
+  --color-ask-ink: var(--ask-ink);
+  --color-ask-panel: var(--ask-panel);
+}
+
+body {
+  color: var(--ink);
+  background: var(--paper);
+  font-size: 15px;
+  line-height: 1.55;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+button,
+summary {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .btn {
+    @apply min-h-11 rounded-[4px] border border-line bg-paper px-4 text-[15px] font-semibold hover:border-ink;
+  }
+  .btn-go {
+    @apply min-h-11 rounded-[4px] bg-go px-5 text-[15px] font-semibold text-white hover:brightness-90;
+  }
+  .field {
+    @apply min-h-11 w-full rounded-[4px] border border-mute bg-paper px-3 text-[15px];
+  }
+  .link {
+    @apply underline decoration-line decoration-2 underline-offset-4 hover:decoration-ink;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
