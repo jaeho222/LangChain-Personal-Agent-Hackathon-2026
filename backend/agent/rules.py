@@ -224,6 +224,9 @@ def _judge(event: dict, r: dict, answered: ToolMessage | None) -> AIMessage:
             "3. 한 일과 결과를 저장소에 정리하고 프로필의 보유 기술에 추가하기",
         )
     if kind == "DEADLINE_APPROACHING":
+        if total := r["get_plan_progress"]["total"]:
+            seen = ("get_plan_progress", f"저장된 단계 {total}개")
+            return _final("SILENT", "이미 저장한 준비 일정이 있어서 새로 만들지 않았어요.", [seen])
         return propose(
             "create_application_plan",
             f"마감이 {left}일 남았어요. 공고가 요구한 서류를 날짜별로 나눠 봤어요.",

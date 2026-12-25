@@ -1,4 +1,7 @@
-"""LangGraph 실행, 승인 대기와 재개, 기록. 공모전 버전 test_agent_offline.py의 8개를 옮겼다."""
+"""LangGraph 실행, 승인 대기와 재개, 기록. 공모전 버전 test_agent_offline.py에서 옮기고 더했다.
+
+LangSmith 링크를 로그에 적던 2개는 그 기능과 함께 뺐다.
+"""
 
 import threading
 import uuid

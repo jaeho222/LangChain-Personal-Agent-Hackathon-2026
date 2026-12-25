@@ -1,7 +1,10 @@
-"""화면이 쓰는 API. 공모전 버전 test_server.py의 8개를 옮겼다. 판단은 워커가 하므로 요청은 바로 끝난다."""
+"""화면이 쓰는 API. 공모전 버전 test_server.py에서 옮겼다. 판단은 워커가 하므로 요청은 바로 끝난다.
+
+JSONL 로그 파일을 나누던 1개는 로그가 DB로 옮겨 가며 뺐다.
+"""
 
 import pytest
-from conftest import PROFILE, call, drain, final
+from conftest import PROFILE, approved_write, call, drain, final
 from sqlalchemy import func, select, text
 
 from app import seed
@@ -173,3 +176,11 @@ def test_demo_reset(client, settings, rules, session, demo_mode, status):
     assert events == (set(seed.FIRST_EVENTS) if demo_mode else {"E08"})
     if demo_mode:
         assert session.scalar(select(func.count()).select_from(Approval)) == 0
+
+
+def test_deadline_with_a_saved_plan_stays_quiet(client, rules, session):
+    approved_write(session, "create_application_plan", content=PLAN)
+    run = send(client, "E08")
+    drain(rules)
+    seen = detail(client, run)
+    assert seen["decision"] == "silent" and "이미 저장한" in seen["reason"] and seen["approvals"] == []
