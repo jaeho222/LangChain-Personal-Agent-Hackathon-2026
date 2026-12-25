@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import AskReschedule from "@/components/AskReschedule";
 import Clover, { CloverNotes } from "@/components/Clover";
 import Lovvy from "@/components/Lovvy";
+import Scene from "@/components/Scene";
 import { fromApi, type Desk, type Run, type RunDetail } from "@/lib/api";
 import { entries } from "@/lib/calendar";
 import { dateKey, dayLabel, daysLeft, EVENT, timeLabel, TOOL } from "@/lib/words";
@@ -30,16 +31,25 @@ export default async function Today({ params }: PageProps<"/[user]">) {
   const agenda = entries(desk);
   const late = desk.plans.filter((p) => p.steps.some((s) => s.overdue && !s.fixed));
   const upcoming = agenda.filter((e) => e.date >= today && !e.step?.done).slice(0, 6);
+  const [first, ...rest] = proposals;
   const nothing = !proposals.length && !holds.length && !failed.length;
+
+  const title = (
+    <h1 className="text-[15px] text-mute">
+      {dayLabel(desk.now)} {timeLabel(desk.now)}까지 받은 소식 {desk.runs.length}건
+    </h1>
+  );
 
   return (
     <main className="mx-auto grid max-w-[1120px] gap-x-14 gap-y-10 px-4 pt-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <div className="min-w-0">
-        <h1 className="text-[15px] text-mute">
-          {dayLabel(desk.now)} {timeLabel(desk.now)}까지 받은 소식 {desk.runs.length}건
-        </h1>
+      <div className={first ? "min-w-0 lg:col-span-2" : "hidden"}>
+        {title}
+        {first && <Proposal run={first} user={user} now={desk.now} scene />}
+      </div>
 
-        {proposals.map((run) => (
+      <div className={`min-w-0 ${first ? "[&>section:first-child]:mt-0" : ""}`}>
+        {!first && title}
+        {rest.map((run) => (
           <Proposal key={run.id} run={run} user={user} now={desk.now} />
         ))}
 
@@ -80,8 +90,8 @@ export default async function Today({ params }: PageProps<"/[user]">) {
         ))}
 
         {nothing && (
-          <section className="mt-6 flex items-center gap-5 bg-panel p-5">
-            <Lovvy pose="wave" height={96} />
+          <section className="mt-5 grid items-center gap-x-7 gap-y-4 sm:grid-cols-[300px_minmax(0,1fr)]">
+            <Scene name="night" preload sizes="(min-width: 640px) 300px, 100vw" className="aspect-[16/9] w-full sm:aspect-[4/3]" />
             <div>
               <h2 className="font-voice text-[20px]">지금 답하실 일은 없어요</h2>
               <p className="mt-1 text-mute">새 공고가 오면 먼저 살펴보고, 네 잎이 다 맞을 때만 말을 걸게요.</p>
@@ -90,7 +100,7 @@ export default async function Today({ params }: PageProps<"/[user]">) {
         )}
 
         {told.length > 0 && <Ledger title="알려드린 소식" runs={told} user={user} now={desk.now} />}
-        {quiet.length > 0 && <Ledger title="알리지 않고 넘긴 소식" runs={quiet} user={user} now={desk.now} />}
+        {quiet.length > 0 && <Ledger sorted title="알리지 않고 넘긴 소식" runs={quiet} user={user} now={desk.now} />}
       </div>
 
       <aside className="space-y-9" aria-label="일정과 문서">
@@ -151,7 +161,7 @@ export default async function Today({ params }: PageProps<"/[user]">) {
   );
 }
 
-function Proposal({ run, user, now }: { run: RunDetail; user: string; now: string }) {
+function Proposal({ run, user, now, scene }: { run: RunDetail; user: string; now: string; scene?: boolean }) {
   const asked = run.approvals.find((a) => a.status === "pending");
   if (!asked) return null;
   return (
@@ -168,14 +178,22 @@ function Proposal({ run, user, now }: { run: RunDetail; user: string; now: strin
       <div className="mt-5">
         <CloverNotes checks={run.checks} />
       </div>
-      <div className="mt-6 flex items-end gap-4 bg-panel pr-5 sm:gap-6">
-        <div className="hidden pl-4 sm:block">
-          <Lovvy pose="gift" height={132} />
-        </div>
-        <div className="min-w-0 flex-1 py-5 pl-5 sm:pl-0">
+      <div className={scene ? "relative mt-6 lg:flex lg:min-h-[460px] lg:items-center" : "mt-5"}>
+        {scene && (
+          <>
+            <Scene
+              name="desk"
+              preload
+              sizes="(min-width: 1120px) 1088px, 100vw"
+              className="aspect-[4/3] w-full object-[72%_50%] sm:aspect-[2/1] sm:object-center lg:object-[50%_26%] lg:absolute lg:inset-0 lg:h-full"
+            />
+            <div aria-hidden className="scene-shade absolute inset-0 hidden lg:block" />
+          </>
+        )}
+        <div className={scene ? "relative pt-4 lg:w-[34%] lg:py-8 lg:pl-9 lg:text-white" : ""}>
           <p className="font-voice text-[18px] leading-relaxed">{run.note || `${TOOL[asked.tool]}, 해 둘까요?`}</p>
-          <p className="mt-2 text-[14px] text-mute">승인하면 {asked.preview?.summary}.</p>
-          <Link href={`/${user}/runs/${run.id}`} className="btn-go mt-4 inline-flex items-center">
+          <p className={`mt-2 text-[14px] text-mute ${scene ? "lg:text-white" : ""}`}>승인하면 {asked.preview?.summary}.</p>
+          <Link href={`/${user}/runs/${run.id}`} className={`btn-go mt-4 inline-flex items-center ${scene ? "lg:bg-white lg:text-[#18211c]" : ""}`}>
             바뀌는 내용 보고 답하기
           </Link>
         </div>
@@ -184,12 +202,15 @@ function Proposal({ run, user, now }: { run: RunDetail; user: string; now: strin
   );
 }
 
-function Ledger({ title, runs, user, now }: { title: string; runs: Run[]; user: string; now: string }) {
+function Ledger({ title, runs, user, now, sorted }: { title: string; runs: Run[]; user: string; now: string; sorted?: boolean }) {
   return (
     <section className="mt-10">
-      <h2 className="border-b-2 border-ink pb-2 font-bold">
-        {title} <span className="ml-1 font-normal text-mute">{runs.length}</span>
-      </h2>
+      <div className="flex items-end justify-between border-b-2 border-ink">
+        <h2 className="pb-2 font-bold">
+          {title} <span className="ml-1 font-normal text-mute">{runs.length}</span>
+        </h2>
+        {sorted && <Scene name="sort" sizes="150px" className="aspect-[4/3] w-[104px] sm:w-[128px]" />}
+      </div>
       <ul>
         {runs.map((r) => (
           <li key={r.id} className="flex gap-3.5 border-b border-line py-3.5">

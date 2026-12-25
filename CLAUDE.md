@@ -18,3 +18,4 @@
 - API 스키마를 바꾸면 `PYTHONPATH=. python scripts/export_openapi.py > ../frontend/openapi.json` 뒤에 `npm run gen:api`.
 - 모델(표)을 바꾸면 `alembic revision --autogenerate`로 마이그레이션을 만든다. 체크포인트 표는 `langgraph` 스키마에 있고 라이브러리가 관리한다.
 - 화면을 고치기 전에 docs/decisions.md 9번을 읽는다. 초록은 "맞음"과 저장 버튼, 분홍은 "답이 필요함"에만 쓴다.
+- 우체국 그림은 `components/Scene.tsx`로만 넣고, 장면의 뜻에 맞는 자리에 쓴다. 옅은 색 상자에 토끼를 얹은 배너를 새로 만들지 않는다. 그림 위 글자는 대비 4.5:1을 넘긴다.

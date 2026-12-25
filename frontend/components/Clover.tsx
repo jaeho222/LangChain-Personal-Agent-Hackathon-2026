@@ -5,6 +5,8 @@ import { cloverLabel } from "@/lib/words";
 const LEAF =
   "M32 30C26.5 26.4 21.4 21.6 21.4 16.1c0-4.3 3.3-7.2 6.8-7.2 1.9 0 3.1.8 3.8 2.1.7-1.3 1.9-2.1 3.8-2.1 3.5 0 6.8 2.9 6.8 7.2 0 5.5-5.1 10.3-10.6 13.9Z";
 
+const VEIN = "M32 27V14.5M32 22.5l-4.5-5M32 22.5l4.5-5";
+
 const STYLE = {
   yes: { fill: "var(--leaf)", stroke: "var(--leaf)" },
   no: { fill: "none", stroke: "var(--mute)" },
@@ -19,7 +21,12 @@ export default function Clover({ checks, size = 40 }: { checks: Check[]; size?: 
       <path d="M33.5 34c2.2 7 6 13.5 12 21" stroke="var(--mute)" strokeWidth="2.5" strokeLinecap="round" fill="none" />
       {order.map((key, i) => {
         const status = checks.find((c) => c.key === key)?.status ?? "no";
-        return <path key={key} d={LEAF} strokeWidth="2" transform={`rotate(${i * 90} 32 31.5) translate(4.8 -1) scale(0.85 1)`} {...STYLE[status]} />;
+        return (
+          <g key={key} transform={`rotate(${i * 90} 32 31.5) translate(4.8 -1) scale(0.85 1)`}>
+            <path d={LEAF} strokeWidth="2" {...STYLE[status]} />
+            {status === "yes" && <path d={VEIN} stroke="var(--vein)" strokeWidth="1.4" strokeLinecap="round" fill="none" />}
+          </g>
+        );
       })}
     </svg>
   );

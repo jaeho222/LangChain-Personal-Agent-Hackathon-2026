@@ -9,8 +9,9 @@
   --ink: light-dark(#18211c, #e9f0eb);
   --mute: light-dark(#57645c, #a2b0a7);
   --line: light-dark(#d5ded8, #334039);
-  --leaf: light-dark(#4fa64e, #63b95f);
+  --leaf: light-dark(#4a8f43, #69a95f);
   --leaf-ink: light-dark(#1d6b36, #8bd68a);
+  --vein: light-dark(#a9d19d, #2f5b31);
   --go: light-dark(#1d6b36, #2f7d47);
   --ask: light-dark(#e58aa0, #d9788f);
   --ask-ink: light-dark(#a3304d, #f3a5b6);
@@ -55,6 +56,18 @@ button:disabled {
 :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+/* 글이 놓이는 왼쪽만 어둡게 눌러 흰 글자가 읽히게 한다. 러비와 책상은 그대로 보인다. */
+.scene-shade {
+  background: linear-gradient(90deg, rgb(14 32 20 / 0.76) 0 33%, transparent 52%);
+}
+
+/* 밝은 숲이 어두운 화면에서 혼자 빛나지 않게 한다. */
+@media (prefers-color-scheme: dark) {
+  .scene {
+    filter: brightness(0.62) saturate(0.85);
+  }
 }
 
 @layer components {

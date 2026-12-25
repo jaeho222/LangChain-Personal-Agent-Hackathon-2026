@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { send, type Approval, type Preview } from "@/lib/api";
 import { dayLabel, TOOL } from "@/lib/words";
+import Scene from "./Scene";
 import { useSend } from "./useSend";
 
 const REASONS = ["지금은 저장하지 않을래요", "분야가 안 맞아요", "일정이 안 돼요", "비슷한 걸 이미 했어요"];
@@ -44,7 +45,8 @@ export default function ApprovalPanel({ user, runId, approval }: { user: string;
 
   return (
     <section aria-labelledby="ask" className="border-2 border-ink">
-      <div className="px-5 pt-5 sm:px-7">
+      <Scene name="ask" preload sizes="160px" className="float-right ml-4 aspect-[4/3] w-[116px] sm:w-[156px]" />
+      <div className="px-5 pt-5 sm:px-7 sm:pt-8">
         <h2 id="ask" className="text-[20px] font-bold">
           승인하면 이렇게 바뀌어요
         </h2>
@@ -54,7 +56,9 @@ export default function ApprovalPanel({ user, runId, approval }: { user: string;
           ) : (
             <>
               <p className="mt-1">{preview.summary}.</p>
-              <Diff rows={preview.rows} />
+              <div className="clear-both pt-3">
+                <Diff rows={preview.rows} />
+              </div>
               {preview.warnings.map((w) => (
                 <p key={w} className="mt-2 bg-ask-panel px-3 py-2 text-[14px]">
                   {w}.
@@ -142,7 +146,7 @@ export default function ApprovalPanel({ user, runId, approval }: { user: string;
 function Diff({ rows }: { rows: Preview["rows"] }) {
   const show = (v: string | null) => (v === null ? "없음" : DATE.test(v) ? dayLabel(v) : v);
   return (
-    <table className="mt-3 w-full border-t border-ink text-left text-[14px]">
+    <table className="w-full border-t border-ink text-left text-[14px]">
       <thead className="text-mute">
         <tr>
           <th className="w-14 py-1.5 font-normal sm:w-20">변화</th>

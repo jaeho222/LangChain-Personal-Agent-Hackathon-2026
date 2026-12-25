@@ -23,7 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="flex-1">{children}</div>
         <footer className="mt-16 border-t border-line">
           <p className="mx-auto max-w-[1120px] px-4 py-6 text-[13px] text-mute">
-            러비는 지원서를 보내지 않아요. 제출은 직접 해 주세요. 공고 내용은 바뀔 수 있으니 원문을 꼭 확인해 주세요.
+            러비는 지원서를 보내지 않아요. 제출은 직접 해 주세요. 공고 내용은 바뀔 수 있으니 원문을 꼭 확인해 주세요. 우체국 그림은 AI로 만들었어요.
           </p>
         </footer>
       </body>
